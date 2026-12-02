@@ -141,7 +141,7 @@ static pid_t start_recorder(const StreamState *state, const RecordRequest *reque
   } else {
     snprintf(source, sizeof source, "path=%u", state->node);
   }
-  snprintf(caps, sizeof caps, "video/x-raw,format=I420,width=%u,height=%u", even_pixels(request->width, request->scale),
+  snprintf(caps, sizeof caps, "video/x-raw,format=I420,width=%u,height=%u,framerate=60/1", even_pixels(request->width, request->scale),
            even_pixels(request->height, request->scale));
   snprintf(location, sizeof location, "location=\"%s\"", request->output_path);
   snprintf(audio_device, sizeof audio_device, "device=%s", request->audio_device);
@@ -161,15 +161,19 @@ static pid_t start_recorder(const StreamState *state, const RecordRequest *reque
                              "always-copy=true",
                              "!",
                              "videoconvert",
+                             "n-threads=0",
                              "!",
                              "videoscale",
+                             "!",
+                             "videorate",
                              "!",
                              caps,
                              "!",
                              "x264enc",
                              "speed-preset=veryfast",
                              "pass=qual",
-                             "quantizer=22",
+                             "quantizer=20",
+                             "bitrate=60000",
                              "key-int-max=120",
                              "!",
                              "queue",
@@ -190,6 +194,8 @@ static pid_t start_recorder(const StreamState *state, const RecordRequest *reque
                              "audioconvert",
                              "!",
                              "audioresample",
+                             "!",
+                             "audio/x-raw,rate=48000",
                              "!",
                              "avenc_aac",
                              "bitrate=192000",
