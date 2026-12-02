@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import type { BrowserWindow, WebPreferences } from 'electron'
 
-type RendererPage = 'overlay' | 'history'
+type RendererPage = 'overlay' | 'history' | 'indicator'
 
 export function rendererWebPreferences(page: RendererPage): WebPreferences {
   return {

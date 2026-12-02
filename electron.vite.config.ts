@@ -21,7 +21,8 @@ export default defineConfig({
       rollupOptions: {
         input: {
           overlay: resolve(import.meta.dirname, 'src/preload/overlay.ts'),
-          history: resolve(import.meta.dirname, 'src/preload/history.ts')
+          history: resolve(import.meta.dirname, 'src/preload/history.ts'),
+          indicator: resolve(import.meta.dirname, 'src/preload/indicator.ts')
         },
         output: { format: 'cjs', entryFileNames: '[name].cjs' }
       }
@@ -34,7 +35,8 @@ export default defineConfig({
       rollupOptions: {
         input: {
           overlay: resolve(import.meta.dirname, 'src/renderer/overlay/index.html'),
-          history: resolve(import.meta.dirname, 'src/renderer/history/index.html')
+          history: resolve(import.meta.dirname, 'src/renderer/history/index.html'),
+          indicator: resolve(import.meta.dirname, 'src/renderer/indicator/index.html')
         }
       }
     }

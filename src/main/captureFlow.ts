@@ -19,8 +19,9 @@ import {
 } from './overlayWindow'
 import { scanFrameForPersonalInfo } from './personalInfoScan'
 import { recordingAreaOf, type RecordingArea } from './recordingArea'
+import { hideRecordingIndicator, showRecordingIndicator } from './recordingIndicator'
 import { exportRegion, type ExportedCapture } from './regionExport'
-import { isRecording, startRecording, stopRecording } from './screenRecorder'
+import { isRecording, onRecordingChanged, startRecording, stopRecording } from './screenRecorder'
 import { grabActiveScreen, type CapturedFrame } from './screenGrab'
 import { copyTextFromImage } from './textRecognition'
 import { uiText } from './uiText'
@@ -121,7 +122,12 @@ async function readTextFrom({ png }: ExportedCapture): Promise<void> {
   }
 }
 
-function recordingAreaFrom(payload: unknown): RecordingArea {
+interface RecordingTarget {
+  area: RecordingArea
+  onScreen: Region
+}
+
+function recordingTargetFrom(payload: unknown): RecordingTarget {
   const frame = closeOverlay()
   if (!frame) {
     throw new Error(uiText().noCaptureInProgress)
@@ -133,14 +139,23 @@ function recordingAreaFrom(payload: unknown): RecordingArea {
   if (!area) {
     throw new Error(uiText().recordingAreaTooSmall)
   }
-  return area
+  const onScreen = {
+    x: area.x - frame.logicalScreen.x,
+    y: area.y - frame.logicalScreen.y,
+    width: area.width,
+    height: area.height
+  }
+  return { area, onScreen }
 }
 
 async function recordRegion(payload: unknown): Promise<void> {
   try {
-    const area = recordingAreaFrom(payload)
+    const { area, onScreen } = recordingTargetFrom(payload)
     await delay(OVERLAY_FADE_MS)
     await startRecording(area)
+    if (isRecording()) {
+      showRecordingIndicator({ region: onScreen, startedAt: Date.now() })
+    }
     notify(uiText().recordingStarted, uiText().recordingStartedHint)
   } catch (error) {
     notify(uiText().recordingFailed, errorMessage(error))
@@ -164,6 +179,11 @@ function fromOverlay(handler: (payload: unknown) => Promise<void> | void) {
 
 export function registerCaptureFlow(): void {
   onOverlayLost(() => abandonCapture(uiText().overlayCrashed))
+  onRecordingChanged((recording) => {
+    if (!recording) {
+      hideRecordingIndicator()
+    }
+  })
   ipcMain.on(IpcChannel.OverlayFrameDrawn, fromOverlay(revealDrawnFrame))
   ipcMain.on(
     IpcChannel.OverlayDismiss,

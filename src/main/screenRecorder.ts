@@ -21,7 +21,7 @@ interface ActiveRecording {
 }
 
 let active: ActiveRecording | null = null
-let recordingListener: (recording: boolean) => void = () => undefined
+const recordingListeners: ((recording: boolean) => void)[] = []
 
 export function recordingDirectory(): string {
   return join(app.getPath('videos'), 'Screencasts')
@@ -32,7 +32,13 @@ export function isRecording(): boolean {
 }
 
 export function onRecordingChanged(listener: (recording: boolean) => void): void {
-  recordingListener = listener
+  recordingListeners.push(listener)
+}
+
+function announce(recording: boolean): void {
+  for (const listener of recordingListeners) {
+    listener(recording)
+  }
 }
 
 async function hasContent(path: string): Promise<boolean> {
@@ -71,7 +77,7 @@ function followRecorder(child: ChildProcess, path: string): Promise<void> {
     child.on('error', (error) => errors.push(Buffer.from(error.message)))
     child.on('close', (exitCode) => {
       active = null
-      recordingListener(false)
+      announce(false)
       const detail = Buffer.concat(errors).toString().trim()
       if (started) {
         void finishRecording(path, exitCode, detail)
@@ -98,7 +104,7 @@ export async function startRecording(area: RecordingArea): Promise<void> {
     { stdio: ['ignore', 'pipe', 'pipe'] }
   )
   active = { child, closed: new Promise((resolve) => child.once('close', () => resolve())) }
-  recordingListener(true)
+  announce(true)
   await followRecorder(child, path)
 }
 

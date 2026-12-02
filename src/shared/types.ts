@@ -16,7 +16,8 @@ export const IpcChannel = {
   HistoryTexts: 'history:texts',
   HistorySaveThumbnail: 'history:save-thumbnail',
   HistoryTextsRead: 'history:texts-read',
-  HistoryChanged: 'history:changed'
+  HistoryChanged: 'history:changed',
+  IndicatorShow: 'indicator:show'
 } as const
 
 export interface ScreenFrame {
@@ -56,6 +57,15 @@ export interface OverlayBridge {
   record(region: Region): void
   findPersonalInfo(zone: Region): Promise<Region[]>
   dismiss(): void
+}
+
+export interface IndicatorState {
+  region: Region
+  startedAt: number
+}
+
+export interface IndicatorBridge {
+  onShow(listener: (state: IndicatorState) => void): void
 }
 
 export interface HistoryBridge {

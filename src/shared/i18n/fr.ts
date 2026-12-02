@@ -6,7 +6,8 @@ export const fr: Messages = {
 
   trayCapture: 'Capturer une zone',
   trayHistory: 'Historique',
-  trayOpenFolder: 'Ouvrir le dossier',
+  trayOpenFolder: 'Ouvrir les captures',
+  trayOpenVideos: 'Ouvrir les vidéos',
   trayLaunchAtLogin: "Lancer à l'ouverture de session",
   trayQuit: 'Quitter',
   trayStopRecording: "Arrêter l'enregistrement",
@@ -52,6 +53,8 @@ export const fr: Messages = {
   cancel: 'Annuler',
   keyEnter: 'Entrée',
   keyEscape: 'Échap',
+  keyPrint: 'Impr',
+  recordingStopHint: 'pour arrêter',
   aimHint: 'Glisse pour choisir une zone, ou clique sur une fenêtre',
   wholeScreen: "tout l'écran",
   cancelHint: 'annuler',

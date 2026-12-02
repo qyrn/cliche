@@ -1,8 +1,9 @@
-import type { HistoryBridge, OverlayBridge } from '../shared/types'
+import type { HistoryBridge, IndicatorBridge, OverlayBridge } from '../shared/types'
 
 declare global {
   interface Window {
     overlay: OverlayBridge
     captures: HistoryBridge
+    indicator: IndicatorBridge
   }
 }

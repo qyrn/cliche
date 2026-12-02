@@ -6,7 +6,8 @@ export const en: Messages = {
 
   trayCapture: 'Capture a region',
   trayHistory: 'History',
-  trayOpenFolder: 'Open folder',
+  trayOpenFolder: 'Open captures',
+  trayOpenVideos: 'Open videos',
   trayLaunchAtLogin: 'Start at login',
   trayQuit: 'Quit',
   trayStopRecording: 'Stop recording',
@@ -50,6 +51,8 @@ export const en: Messages = {
   cancel: 'Cancel',
   keyEnter: 'Enter',
   keyEscape: 'Esc',
+  keyPrint: 'Print',
+  recordingStopHint: 'to stop',
   aimHint: 'Drag to pick an area, or click a window',
   wholeScreen: 'whole screen',
   cancelHint: 'cancel',

@@ -1,10 +1,11 @@
+import { mkdir } from 'node:fs/promises'
 import { Menu, Tray, shell } from 'electron'
 import { canLaunchAtLogin, isLaunchedAtLogin, setLaunchAtLogin } from './autostart'
 import { captureDirectory } from './captureStore'
 import { startCapture } from './captureFlow'
 import { showHistoryWindow } from './historyWindow'
 import { resourcePath } from './resourcePath'
-import { isRecording, onRecordingChanged, stopRecording } from './screenRecorder'
+import { isRecording, onRecordingChanged, recordingDirectory, stopRecording } from './screenRecorder'
 import { uiText } from './uiText'
 
 let tray: Tray | null = null
@@ -18,6 +19,11 @@ function changeLaunchAtLogin(enabled: boolean): void {
   )
 }
 
+async function openVideos(): Promise<void> {
+  await mkdir(recordingDirectory(), { recursive: true })
+  await shell.openPath(recordingDirectory())
+}
+
 function trayMenu(recording: boolean): Menu {
   const text = uiText()
   return Menu.buildFromTemplate([
@@ -26,6 +32,7 @@ function trayMenu(recording: boolean): Menu {
       : { label: text.trayCapture, click: () => void startCapture() },
     { label: text.trayHistory, click: showHistoryWindow },
     { label: text.trayOpenFolder, click: () => void shell.openPath(captureDirectory()) },
+    { label: text.trayOpenVideos, click: () => void openVideos() },
     { type: 'separator' },
     {
       label: text.trayLaunchAtLogin,

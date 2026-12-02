@@ -8,6 +8,7 @@ export interface Messages {
   trayCapture: string
   trayHistory: string
   trayOpenFolder: string
+  trayOpenVideos: string
   trayLaunchAtLogin: string
   trayQuit: string
   trayStopRecording: string
@@ -50,6 +51,8 @@ export interface Messages {
   cancel: string
   keyEnter: string
   keyEscape: string
+  keyPrint: string
+  recordingStopHint: string
   aimHint: string
   wholeScreen: string
   cancelHint: string
