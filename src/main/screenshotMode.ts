@@ -16,9 +16,9 @@ import { IpcChannel, type Region } from '../shared/types'
 import { knownTexts, onTextsRead } from './captureIndexer'
 import { listCaptures, saveCapture } from './captureStore'
 import { serveCaptureFiles } from './captureProtocol'
-import { imageOfRegion } from './frameRegion'
 import { registerHistoryIpc } from './historyIpc'
 import { scanFrameForPersonalInfo } from './personalInfoScan'
+import { exportRegion } from './regionExport'
 import { createOffscreenWindow, savePageImage, waitForPage } from './offscreenPage'
 import { loadRendererPage, rendererWebPreferences } from './rendererPage'
 import { renderScene, SCENE_SIZE, type Scene } from './screenshotScene'
@@ -71,7 +71,8 @@ async function seedHistory(scene: Scene): Promise<void> {
     if (!region) {
       throw new Error(`La scène n'a que ${scene.sampleRegions.length} zones data-capture`)
     }
-    const path = await saveCapture(imageOfRegion(scene.frame, region).toPNG())
+    const { png } = await exportRegion(scene.frame, { region, blurs: [] })
+    const path = await saveCapture(png)
     await utimes(path, takenAt / 1000, takenAt / 1000)
   }
 }

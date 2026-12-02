@@ -1,7 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { toExportRequestWithin, toRegionWithin } from './frameRegion'
-
-vi.mock('electron', () => ({ nativeImage: {} }))
 
 const frame = { width: 1920, height: 1080, pixels: Buffer.alloc(0) }
 

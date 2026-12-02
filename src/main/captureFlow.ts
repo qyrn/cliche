@@ -1,13 +1,11 @@
 import { homedir } from 'node:os'
 import { relative } from 'node:path'
-import { setTimeout as delay } from 'node:timers/promises'
-import { ipcMain, type IpcMainEvent, type NativeImage } from 'electron'
-import { pixelate } from '../shared/pixelate'
+import { ipcMain, nativeImage, type IpcMainEvent } from 'electron'
 import { IpcChannel, type Region } from '../shared/types'
 import { readNewCaptureFirst } from './captureIndexer'
 import { captureDirectory, saveCapture } from './captureStore'
 import { copyPngToClipboard } from './waylandClipboard'
-import { imageOfRegion, toExportRequestWithin } from './frameRegion'
+import { toExportRequestWithin } from './frameRegion'
 import { notifyHistoryChanged, showHistoryWindow } from './historyWindow'
 import { notify } from './notify'
 import {
@@ -19,6 +17,7 @@ import {
   whenOverlayReady
 } from './overlayWindow'
 import { scanFrameForPersonalInfo } from './personalInfoScan'
+import { exportRegion, type ExportedCapture } from './regionExport'
 import { grabActiveScreen, type CapturedFrame } from './screenGrab'
 import { copyTextFromImage } from './textRecognition'
 import { uiText } from './uiText'
@@ -78,21 +77,15 @@ function revealDrawnFrame(): void {
   }
 }
 
-async function takeRegion(payload: unknown): Promise<NativeImage> {
+function takeRegion(payload: unknown): Promise<ExportedCapture> {
   const frame = closeOverlay()
   if (!frame) {
     throw new Error(uiText().noCaptureInProgress)
   }
-  const request = toExportRequestWithin(payload, frame)
-  for (const blur of request.blurs) {
-    pixelate(frame.pixels, frame.width, blur)
-  }
-  await delay(0)
-  return imageOfRegion(frame, request.region)
+  return exportRegion(frame, toExportRequestWithin(payload, frame))
 }
 
-async function copyAndSave(image: NativeImage): Promise<void> {
-  const png = image.toPNG()
+async function copyAndSave({ png, preview }: ExportedCapture): Promise<void> {
   await copyPngToClipboard(png)
   const path = await saveCapture(png)
   readNewCaptureFirst(path).catch((error: unknown) =>
@@ -100,12 +93,16 @@ async function copyAndSave(image: NativeImage): Promise<void> {
   )
   notifyHistoryChanged()
   const folder = relative(homedir(), captureDirectory())
+  const image = nativeImage.createFromBitmap(Buffer.from(preview.bgra), {
+    width: preview.width,
+    height: preview.height
+  })
   notify(uiText().captureCopied, uiText().captureAlsoIn(folder), { image, onClick: showHistoryWindow })
 }
 
-async function readTextFrom(image: NativeImage): Promise<void> {
+async function readTextFrom({ png }: ExportedCapture): Promise<void> {
   try {
-    const text = await copyTextFromImage(image.toPNG())
+    const text = await copyTextFromImage(png)
     if (text) {
       notify(uiText().textCopied, previewOf(text))
     } else {
