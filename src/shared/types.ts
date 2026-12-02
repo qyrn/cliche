@@ -13,6 +13,7 @@ export const IpcChannel = {
   HistoryTrash: 'history:trash',
   HistoryStartDrag: 'history:start-drag',
   HistoryTexts: 'history:texts',
+  HistorySaveThumbnail: 'history:save-thumbnail',
   HistoryTextsRead: 'history:texts-read',
   HistoryChanged: 'history:changed'
 } as const
@@ -64,6 +65,7 @@ export interface HistoryBridge {
   trash(name: string): Promise<void>
   startDrag(name: string): void
   texts(): Promise<KnownTexts>
+  saveThumbnail(entry: CaptureEntry, webp: Uint8Array): Promise<void>
   onTextsRead(listener: (update: KnownTexts) => void): void
   onChanged(listener: () => void): void
 }

@@ -6,7 +6,11 @@ const relaxCspForDevServer: Plugin = {
   name: 'relax-csp-for-dev-server',
   apply: 'serve',
   transformIndexHtml: (html) =>
-    html.replace("style-src 'self'", "style-src 'self' 'unsafe-inline'; connect-src ws:")
+    html.includes('connect-src ')
+      ? html
+          .replace("style-src 'self'", "style-src 'self' 'unsafe-inline'")
+          .replace('connect-src ', 'connect-src ws: ')
+      : html.replace("style-src 'self'", "style-src 'self' 'unsafe-inline'; connect-src ws:")
 }
 
 export default defineConfig({

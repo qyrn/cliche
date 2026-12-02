@@ -4,6 +4,7 @@ import { requireElement } from '../requireElement'
 import { translatePage } from '../translatePage'
 import { dateLabels, dayKey } from './captureDates'
 import { containsAllWords, searchWords } from './textSearch'
+import { showThumbnail } from './thumbnails'
 
 const COPIED_MARK_DURATION_MS = 1600
 const TEXT_PREVIEW_LENGTH = 90
@@ -24,6 +25,7 @@ let captureCount = 0
 let matchCount = 0
 let remainingToRead = 0
 const readTexts = new Map<string, string>()
+const framesByName = new Map<string, HTMLLIElement>()
 
 function setStatus(message: string): void {
   statusLine.textContent = message
@@ -73,10 +75,6 @@ function mergeReadTexts(update: KnownTexts): void {
   applySearch()
 }
 
-function captureUrl(name: string): string {
-  return `capture://shot/${encodeURIComponent(name)}`
-}
-
 function buildFrame(entry: CaptureEntry): HTMLLIElement {
   const frame = requireElement(
     '.frame',
@@ -85,12 +83,19 @@ function buildFrame(entry: CaptureEntry): HTMLLIElement {
   )
   const time = timeLabel(entry.takenAt)
   frame.dataset['name'] = entry.name
-  requireElement('img', HTMLImageElement, frame).src = captureUrl(entry.name)
+  frame.dataset['takenAt'] = String(entry.takenAt)
+  showThumbnail(requireElement('img', HTMLImageElement, frame), entry)
   requireElement('.shot', HTMLButtonElement, frame).setAttribute('aria-label', text.copyCaptureOf(time))
   const timeElement = requireElement('time', HTMLTimeElement, frame)
   timeElement.textContent = time
   timeElement.dateTime = new Date(entry.takenAt).toISOString()
+  framesByName.set(entry.name, frame)
   return frame
+}
+
+function frameFor(entry: CaptureEntry): HTMLLIElement {
+  const existing = framesByName.get(entry.name)
+  return existing?.dataset['takenAt'] === String(entry.takenAt) ? existing : buildFrame(entry)
 }
 
 function buildDay(label: string, entries: CaptureEntry[]): HTMLElement {
@@ -100,7 +105,7 @@ function buildDay(label: string, entries: CaptureEntry[]): HTMLElement {
   heading.textContent = label
   const list = document.createElement('ol')
   list.className = 'frames'
-  list.append(...entries.map(buildFrame))
+  list.append(...entries.map(frameFor))
   section.append(heading, list)
   return section
 }
@@ -116,6 +121,12 @@ function groupByDay(entries: CaptureEntry[]): CaptureEntry[][] {
 
 async function refresh(): Promise<void> {
   const entries = await window.captures.list()
+  const listed = new Set(entries.map((entry) => entry.name))
+  for (const name of framesByName.keys()) {
+    if (!listed.has(name)) {
+      framesByName.delete(name)
+    }
+  }
   const days = groupByDay(entries).map((group) => buildDay(dayLabel(group[0]?.takenAt ?? 0), group))
   sheet.replaceChildren(emptyMessage, noMatchMessage, ...days)
   captureCount = entries.length
@@ -129,6 +140,7 @@ function markCopied(frame: HTMLLIElement): void {
 
 function removeFrame(frame: HTMLLIElement): void {
   const day = frame.closest('.day')
+  framesByName.delete(frame.dataset['name'] ?? '')
   frame.remove()
   if (day && !day.querySelector('.frame')) {
     day.remove()

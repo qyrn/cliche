@@ -10,6 +10,8 @@ const historyBridge: HistoryBridge = {
   trash: (name) => ipcRenderer.invoke(IpcChannel.HistoryTrash, name),
   startDrag: (name) => ipcRenderer.send(IpcChannel.HistoryStartDrag, name),
   texts: () => ipcRenderer.invoke(IpcChannel.HistoryTexts),
+  saveThumbnail: (entry, webp) =>
+    ipcRenderer.invoke(IpcChannel.HistorySaveThumbnail, entry.name, entry.takenAt, webp),
   onTextsRead: (listener) => {
     ipcRenderer.on(IpcChannel.HistoryTextsRead, (_event, update: KnownTexts) => listener(update))
   },

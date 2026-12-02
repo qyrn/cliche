@@ -10,6 +10,7 @@ import {
 import { IpcChannel } from '../shared/types'
 import { captureDirectory, listCaptures, resolveCapturePath } from './captureStore'
 import { knownTexts, queueUnreadCaptures, textOfCapture } from './captureIndexer'
+import { forgetStaleThumbnails, saveThumbnail } from './thumbnailStore'
 import { copyPngToClipboard, copyTextToClipboard } from './waylandClipboard'
 
 type SenderCheck = (contents: WebContents) => boolean
@@ -45,6 +46,9 @@ export function registerHistoryIpc(isHistorySender: SenderCheck): void {
       queueUnreadCaptures(entries).catch((error: unknown) =>
         console.error('Impossible de lire le texte des captures', error)
       )
+      forgetStaleThumbnails(entries).catch((error: unknown) =>
+        console.error('Impossible de nettoyer les miniatures', error)
+      )
       return entries
     })
   )
@@ -77,6 +81,11 @@ export function registerHistoryIpc(isHistorySender: SenderCheck): void {
   ipcMain.handle(
     IpcChannel.HistoryTexts,
     fromHistory(async () => knownTexts(await listCaptures()))
+  )
+  ipcMain.handle(IpcChannel.HistorySaveThumbnail, (event, name: unknown, takenAt: unknown, webp: unknown) =>
+    isHistorySender(event.sender)
+      ? saveThumbnail(name, takenAt, webp)
+      : Promise.reject(new Error('Appel refusé'))
   )
   ipcMain.on(IpcChannel.HistoryStartDrag, (event, name: unknown) => {
     if (!isHistorySender(event.sender)) {
