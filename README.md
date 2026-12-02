@@ -4,7 +4,7 @@
 
 # cliché
 
-Screenshots for KDE Plasma on Wayland, with a history and local text recognition.
+Screenshots and screen recordings for KDE Plasma on Wayland, with a history and local text recognition.
 
 **English** | [Français](README.fr.md)
 
@@ -13,7 +13,7 @@ Screenshots for KDE Plasma on Wayland, with a history and local text recognition
 
 <br />
 
-<img src="docs/en/hero.png" width="600" alt="cliché's selection screen: an area outlined in yellow, its size in pixels above it, and the Copy, Copy text, Blur, Cancel bar right below" />
+<img src="docs/en/hero.png" width="600" alt="cliché's selection screen: an area outlined in yellow, its size in pixels above it, and the Copy, Copy text, Record, Blur, Cancel bar right below" />
 
 </div>
 
@@ -40,6 +40,7 @@ Once the area is drawn, you can move it, drag an edge or a corner, or nudge it p
 | `Shift` + arrow keys                              | Grow or shrink the area                       |
 | `Enter`, `Ctrl+C` or double-click inside the area | Copy and save                                 |
 | `T`                                               | Copy the text in the area                     |
+| `R`                                               | Record the area                               |
 | `B`                                               | Blur personal details, then anything you want |
 | `Esc` or right-click                              | Cancel                                        |
 
@@ -72,6 +73,15 @@ In the selection screen, press `T` instead of Enter: cliché reads the text in t
 
 Reading is done locally by [Tesseract](https://github.com/tesseract-ocr/tesseract), in your system language and in English. cliché enlarges small areas before reading them, so even the text of a menu or a caption comes out well.
 
+## 🎬 Record an area
+
+In the selection screen, press `R` (or Record): the area you picked gets recorded, cursor included. A red frame surrounds it and a small pill right next to it shows the timer. Both stay outside the area, so they don't end up in the video. With no area picked, the whole screen is recorded.
+
+To stop, press `Print` again or click cliché's icon, which turns red while recording. The video is copied as a file, so you can paste it straight into Discord or a folder, and it's also saved as an MP4 in `Videos/Screencasts`.
+
+> [!NOTE]
+> Sound isn't recorded, and blurring only works on screenshots, not on videos.
+
 ## 🗂️ The history
 
 The history sorts all your captures by day: today, yesterday, then the date. Click an image to copy it again, double-click to open it in your image viewer, or drag it straight into another app. Under each capture you also get Text to copy what it says, Open, and Delete, which sends it to the trash.
@@ -86,12 +96,12 @@ The best part is the search. cliché reads the text of your captures in the back
 <img src="docs/en/search.png" width="600" alt="The history filtered on the word vanille, with 3 captures out of 8 shown" />
 </div>
 
-To open it, click cliché's icon in the system tray, or the notification right after a capture. Right-clicking the icon also lets you start a capture, open the folder or stop it from starting at login. On the keyboard, `Ctrl+F` jumps to the search, `T` reads the text of the selected capture and `Delete` moves it to the trash.
+To open it, click cliché's icon in the system tray, or the notification right after a capture. Right-clicking the icon also lets you start a capture, open your captures or your videos, or stop it from starting at login. On the keyboard, `Ctrl+F` jumps to the search, `T` reads the text of the selected capture and `Delete` moves it to the trash.
 
 ## 📥 Installation
 
 1. Download `cliche-x.x.x.pacman` from the [releases page](../../releases/latest).
-2. Install it with `sudo pacman -U cliche-x.x.x.pacman`. pacman pulls in `wl-clipboard` and Tesseract with English on its own.
+2. Install it with `sudo pacman -U cliche-x.x.x.pacman`. pacman pulls in `wl-clipboard`, Tesseract with English and GStreamer for videos on its own.
 3. Launch cliché from the menu: it settles in the system tray and will start by itself every time you log in. Press `Print` to try it.
 
 > [!NOTE]
@@ -103,15 +113,15 @@ The package is made for Arch and its derivatives, like CachyOS or EndeavourOS. O
 
 ## 🔄 Updates
 
-No automatic updates for now. When a new version comes out, download the new package and install it the same way, it replaces the old one. Your captures don't move, they stay in `Pictures/Screenshots`.
+No automatic updates for now. When a new version comes out, download the new package and install it the same way, it replaces the old one. Your captures and videos don't move, they stay in `Pictures/Screenshots` and `Videos/Screencasts`.
 
 ## 🔒 What about your data?
 
-Nothing leaves your machine. The screen image goes straight from KWin to cliché without a temporary file, text reading runs locally with Tesseract, and cliché talks to no server at all. For the window click, it only asks KWin where the open windows are, not their title or their content.
+Nothing leaves your machine. The screen image goes straight from KWin to cliché without a temporary file, videos are encoded on your machine with GStreamer, text reading runs locally with Tesseract, and cliché talks to no server at all. For the window click, it only asks KWin where the open windows are, not their title or their content.
 
-Your captures are plain PNG files in `Pictures/Screenshots`, named after the date and time (`2026-11-04_14-32-10.png`). You can move, rename or delete them like any other file, the history keeps up on its own.
+Your captures are plain PNG files in `Pictures/Screenshots`, named after the date and time (`2026-11-04_14-32-10.png`). You can move, rename or delete them like any other file, the history keeps up on its own. Videos are MP4 files named the same way, in `Videos/Screencasts`.
 
-For the search, cliché keeps the text it read from your captures in `~/.config/cliche/text-index.json`. You can delete it whenever you want, it will read your captures again the next time you open the history.
+For the search, cliché keeps the text it read from your captures in `~/.config/cliche/text-index.json`. You can delete it whenever you want, it will read your captures again the next time you open the history. Same for the history thumbnails in `~/.config/cliche/thumbnails`: it remakes any that are missing.
 
 ## 🤔 Troubleshooting
 
@@ -125,6 +135,12 @@ cliché asks KWin, Plasma's window manager, for the screen image, and this messa
 <summary><b>“cliché is missing some tools”</b></summary>
 <br />
 The notification says which packages to install. Most of the time, it's the Tesseract pack for your language, like <code>tesseract-data-deu</code> for German.
+</details>
+
+<details>
+<summary><b>“Recording failed”</b></summary>
+<br />
+Most of the time a piece of GStreamer is missing, and the notification tells you which package to install (<code>gst-plugins-ugly</code> for encoding, <code>gst-plugin-pipewire</code> to get the image). Otherwise, the error details are written under the title.
 </details>
 
 <details>
@@ -148,7 +164,7 @@ It's probably hiding behind the small arrow in the system tray. Right-click the 
 <details>
 <summary><b>I want to uninstall cliché</b></summary>
 <br />
-First turn off starting at login from the icon's right-click menu, then quit cliché. With the package, run <code>sudo pacman -R cliche</code>. From source, delete <code>~/Applications/cliche</code> and <code>~/.local/share/applications/cliche.desktop</code>. Your captures stay in <code>Pictures/Screenshots</code>.
+First turn off starting at login from the icon's right-click menu, then quit cliché. With the package, run <code>sudo pacman -R cliche</code>. From source, delete <code>~/Applications/cliche</code> and <code>~/.local/share/applications/cliche.desktop</code>. Your captures stay in <code>Pictures/Screenshots</code> and your videos in <code>Videos/Screencasts</code>.
 </details>
 
 ---
@@ -158,12 +174,13 @@ First turn off starting at login from the icon's right-click menu, then quit cli
 
 <br />
 
-Electron, electron-vite and strict TypeScript, plus two small C programs to talk to KWin. Node 24+ and pnpm 10+.
+Electron, electron-vite and strict TypeScript, plus three small C programs to talk to KWin. Node 24+ and pnpm 10+.
 
 ### Requirements
 
 - KDE Plasma 6 on Wayland
-- `gcc`, `pkgconf` and `libsystemd` to build the C helpers
+- `gcc`, `pkgconf`, `libsystemd`, `wayland` and `wayland-scanner` to build the C helpers
+- `gstreamer`, `gst-plugins-base`, `gst-plugins-good`, `gst-plugins-ugly` and `gst-plugin-pipewire` to record
 - `wl-clipboard` and `tesseract` (with `tesseract-data-eng`) in the PATH
 
 ### Commands
@@ -188,21 +205,24 @@ To publish a version: bump `version` in `package.json`, run `pnpm build:linux`, 
 
 `native/kwin-grab.c` asks KWin for the screen image over D-Bus (`org.kde.KWin.ScreenShot2`) and writes it as raw pixels on its output, without going through a file. At the same time, `native/kwin-windows.c` loads a tiny KWin script that sends back the position of the visible windows, which is what makes the window click work. The selection screen is created at startup and stays hidden, ready to show up as soon as you press Print. The shortcut is registered in `kglobalaccel`, which is why it shows up in the KDE settings.
 
-The icons are drawn in `resources/source/icon.svg` and `resources/source/tray.svg`. If you change them, `sh scripts/render-icons.sh` regenerates the PNGs (it needs `rsvg-convert`).
+To record, `native/kwin-record.c` asks KWin for a PipeWire stream of the exact area (`zkde_screencast_unstable_v1` protocol), then starts `gst-launch-1.0`, which encodes it to H.264 in an MP4. A `SIGINT` stops the recording cleanly and finishes the file.
+
+The icons are drawn in `resources/source/icon.svg`, `tray.svg` and `tray-recording.svg`. If you change them, `sh scripts/render-icons.sh` regenerates the PNGs (it needs `rsvg-convert`).
 
 `pnpm screenshots` draws a fake desktop (`docs/scene`), aims at it with the loupe, hovers a window, draws a selection, blurs the personal details, fills a demo history that Tesseract really reads, then searches a word in it. It does all that once in French and once in English, saves everything in `docs/fr` and `docs/en`, and quits. It all happens off screen, so your real screen and your real captures are never touched.
 
-| Folder                 | Role                                                                         |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| `src/main`             | Print key, capture, clipboard, saving, OCR, search, startup                  |
-| `src/preload`          | bridges between the app and each window                                      |
-| `src/renderer/overlay` | the selection screen, the loupe and the blur                                 |
-| `src/renderer/history` | the History window and its search                                            |
-| `src/shared`           | types, IPC channels, pixelation and interface translations (`i18n`)          |
-| `native`               | `kwin-grab` and `kwin-windows`, the C helpers that talk to KWin              |
-| `scripts`              | helper builds, installing into `~/Applications`, icons                       |
-| `docs/scene`           | the fake desktop used as a backdrop for the README images                    |
-| `resources`            | icons, and the helpers built into `resources/bin` (generated, not versioned) |
+| Folder                   | Role                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------ |
+| `src/main`               | Print key, capture, clipboard, saving, videos, OCR, search, startup            |
+| `src/preload`            | bridges between the app and each window                                        |
+| `src/renderer/overlay`   | the selection screen, the loupe and the blur                                   |
+| `src/renderer/history`   | the History window and its search                                              |
+| `src/renderer/indicator` | the red frame and timer while recording                                        |
+| `src/shared`             | types, IPC channels, pixelation and interface translations (`i18n`)            |
+| `native`                 | `kwin-grab`, `kwin-windows` and `kwin-record`, the C helpers that talk to KWin |
+| `scripts`                | helper builds, installing into `~/Applications`, icons                         |
+| `docs/scene`             | the fake desktop used as a backdrop for the README images                      |
+| `resources`              | icons, and the helpers built into `resources/bin` (generated, not versioned)   |
 
 </details>
 
