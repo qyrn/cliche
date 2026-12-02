@@ -79,8 +79,10 @@ In the selection screen, press `R` (or Record): the area you picked gets recorde
 
 To stop, press `Print` again or click cliché's icon, which turns red while recording. The video is copied as a file, so you can paste it straight into Discord or a folder, and it's also saved as an MP4 in `Videos/Screencasts`.
 
+Your computer's sound is recorded too, as you hear it in your headset or speakers. Even if your sound goes through virtual outputs like Sonar or an equalizer, cliché follows it to the real output, so the game, Discord and everything else end up in the video.
+
 > [!NOTE]
-> Sound isn't recorded, and blurring only works on screenshots, not on videos.
+> The microphone isn't recorded, and blurring only works on screenshots, not on videos.
 
 ## 🗂️ The history
 
@@ -140,7 +142,7 @@ The notification says which packages to install. Most of the time, it's the Tess
 <details>
 <summary><b>“Recording failed”</b></summary>
 <br />
-Most of the time a piece of GStreamer is missing, and the notification tells you which package to install (<code>gst-plugins-ugly</code> for encoding, <code>gst-plugin-pipewire</code> to get the image). Otherwise, the error details are written under the title.
+Most of the time a piece of GStreamer is missing, and the notification tells you which package to install (<code>gst-plugins-ugly</code> for encoding the image, <code>gst-libav</code> for the sound, <code>gst-plugin-pipewire</code> to get the image). Otherwise, the error details are written under the title.
 </details>
 
 <details>
@@ -180,7 +182,7 @@ Electron, electron-vite and strict TypeScript, plus three small C programs to ta
 
 - KDE Plasma 6 on Wayland
 - `gcc`, `pkgconf`, `libsystemd`, `wayland` and `wayland-scanner` to build the C helpers
-- `gstreamer`, `gst-plugins-base`, `gst-plugins-good`, `gst-plugins-ugly` and `gst-plugin-pipewire` to record
+- `gstreamer`, `gst-plugins-base`, `gst-plugins-good`, `gst-plugins-ugly`, `gst-plugin-pipewire`, `gst-libav` and `pipewire-pulse` to record
 - `wl-clipboard` and `tesseract` (with `tesseract-data-eng`) in the PATH
 
 ### Commands
@@ -205,7 +207,7 @@ To publish a version: bump `version` in `package.json`, run `pnpm build:linux`, 
 
 `native/kwin-grab.c` asks KWin for the screen image over D-Bus (`org.kde.KWin.ScreenShot2`) and writes it as raw pixels on its output, without going through a file. At the same time, `native/kwin-windows.c` loads a tiny KWin script that sends back the position of the visible windows, which is what makes the window click work. The selection screen is created at startup and stays hidden, ready to show up as soon as you press Print. The shortcut is registered in `kglobalaccel`, which is why it shows up in the KDE settings.
 
-To record, `native/kwin-record.c` asks KWin for a PipeWire stream of the exact area (`zkde_screencast_unstable_v1` protocol), then starts `gst-launch-1.0`, which encodes it to H.264 in an MP4. A `SIGINT` stops the recording cleanly and finishes the file.
+To record, `native/kwin-record.c` asks KWin for a PipeWire stream of the exact area (`zkde_screencast_unstable_v1` protocol), then starts `gst-launch-1.0`, which encodes it to H.264 at 60 frames per second in an MP4, with AAC sound. `src/main/audioOutput.ts` reads the PipeWire graph (`pw-dump`) to find the real output behind the default one, and that's the one recorded. A `SIGINT` stops the recording cleanly and finishes the file.
 
 The icons are drawn in `resources/source/icon.svg`, `tray.svg` and `tray-recording.svg`. If you change them, `sh scripts/render-icons.sh` regenerates the PNGs (it needs `rsvg-convert`).
 

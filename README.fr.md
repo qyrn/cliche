@@ -79,8 +79,10 @@ Dans l'écran de sélection, appuie sur `R` (ou sur Filmer) : la zone que t'as c
 
 Pour arrêter, appuie à nouveau sur `Impr` ou clique sur l'icône de cliché, qui passe au rouge pendant l'enregistrement. La vidéo est copiée comme un fichier, du coup tu la colles direct dans Discord ou dans un dossier, et elle est aussi rangée en MP4 dans `Vidéos/Screencasts`.
 
+Le son de l'ordi est filmé avec, tel que tu l'entends dans ton casque ou tes enceintes. Même si ton son passe par des sorties virtuelles comme Sonar ou un égaliseur, cliché remonte jusqu'à la vraie sortie, du coup t'as bien le jeu, Discord et le reste dans la vidéo.
+
 > [!NOTE]
-> Le son n'est pas enregistré, et le flou marche seulement sur les captures, pas sur les vidéos.
+> Le micro n'est pas enregistré, et le flou marche seulement sur les captures, pas sur les vidéos.
 
 ## 🗂️ L'historique
 
@@ -140,7 +142,7 @@ La notification dit quels paquets installer. Le plus souvent, c'est le pack Tess
 <details>
 <summary><b>« L'enregistrement a échoué »</b></summary>
 <br />
-Le plus souvent, il manque un morceau de GStreamer, et la notification te dit quel paquet installer (<code>gst-plugins-ugly</code> pour l'encodage, <code>gst-plugin-pipewire</code> pour récupérer l'image). Sinon, le détail de l'erreur est écrit sous le titre.
+Le plus souvent, il manque un morceau de GStreamer, et la notification te dit quel paquet installer (<code>gst-plugins-ugly</code> pour l'encodage de l'image, <code>gst-libav</code> pour le son, <code>gst-plugin-pipewire</code> pour récupérer l'image). Sinon, le détail de l'erreur est écrit sous le titre.
 </details>
 
 <details>
@@ -180,7 +182,7 @@ Electron, electron-vite et TypeScript strict, plus trois petits programmes en C 
 
 - KDE Plasma 6 sous Wayland
 - `gcc`, `pkgconf`, `libsystemd`, `wayland` et `wayland-scanner` pour compiler les helpers C
-- `gstreamer`, `gst-plugins-base`, `gst-plugins-good`, `gst-plugins-ugly` et `gst-plugin-pipewire` pour filmer
+- `gstreamer`, `gst-plugins-base`, `gst-plugins-good`, `gst-plugins-ugly`, `gst-plugin-pipewire`, `gst-libav` et `pipewire-pulse` pour filmer
 - `wl-clipboard` et `tesseract` (avec `tesseract-data-fra` et `tesseract-data-eng`) dans le PATH
 
 ### Commandes
@@ -204,7 +206,7 @@ Pour publier une version : monte `version` dans `package.json`, lance `pnpm buil
 
 `native/kwin-grab.c` demande l'image de l'écran à KWin par D-Bus (`org.kde.KWin.ScreenShot2`) et la renvoie en pixels bruts sur sa sortie, sans passer par un fichier. En même temps, `native/kwin-windows.c` charge un petit script KWin qui lui renvoie la position des fenêtres visibles, ce qui permet le clic sur une fenêtre. La fenêtre de sélection est créée au démarrage et reste cachée, prête à s'afficher dès que tu appuies sur Impr. Le raccourci est enregistré dans `kglobalaccel`, c'est pour ça qu'il apparaît dans les réglages de KDE.
 
-Pour filmer, `native/kwin-record.c` demande à KWin un flux PipeWire de la zone exacte (protocole `zkde_screencast_unstable_v1`), puis lance `gst-launch-1.0` qui l'encode en H.264 dans un MP4. Un `SIGINT` arrête l'enregistrement proprement et termine le fichier.
+Pour filmer, `native/kwin-record.c` demande à KWin un flux PipeWire de la zone exacte (protocole `zkde_screencast_unstable_v1`), puis lance `gst-launch-1.0` qui l'encode en H.264 à 60 images par seconde dans un MP4, avec le son en AAC. `src/main/audioOutput.ts` lit le graphe PipeWire (`pw-dump`) pour trouver la vraie sortie derrière la sortie par défaut, et c'est elle qui est enregistrée. Un `SIGINT` arrête l'enregistrement proprement et termine le fichier.
 
 Les icônes sont dessinées dans `resources/source/icon.svg`, `tray.svg` et `tray-recording.svg`. Si tu les modifies, `sh scripts/render-icons.sh` régénère les PNG (il faut `rsvg-convert`).
 
