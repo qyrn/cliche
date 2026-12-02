@@ -1,17 +1,18 @@
 import { execFile } from 'node:child_process'
-import type { ScreenFrame } from '../shared/types'
+import type { Region, ScreenFrame } from '../shared/types'
 import { resourcePath } from './resourcePath'
 import { uiText } from './uiText'
-import { grabWindowLayout, windowRegionsIn } from './windowLayout'
+import { grabWindowLayout, screenOf, windowRegionsIn } from './windowLayout'
 
 const HELPER_OUTPUT_LIMIT_BYTES = 1024 * 1024 * 1024
 const HEADER_END = 0x0a
 
 export interface CapturedFrame extends ScreenFrame {
   pixels: Buffer
+  logicalScreen: Region | null
 }
 
-type ScreenPixels = Omit<CapturedFrame, 'windows'>
+type ScreenPixels = Omit<CapturedFrame, 'windows' | 'logicalScreen'>
 
 function parseHelperOutput(output: Buffer): ScreenPixels {
   const headerEnd = output.indexOf(HEADER_END)
@@ -51,5 +52,5 @@ export async function grabActiveScreen(): Promise<CapturedFrame> {
       return null
     })
   ])
-  return { ...screen, windows: windowRegionsIn(layout, screen) }
+  return { ...screen, windows: windowRegionsIn(layout, screen), logicalScreen: screenOf(layout) }
 }

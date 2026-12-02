@@ -10,6 +10,8 @@ export interface Messages {
   trayOpenFolder: string
   trayLaunchAtLogin: string
   trayQuit: string
+  trayStopRecording: string
+  trayRecordingTooltip: string
   shortcutName: string
 
   captureFailed: string
@@ -30,10 +32,20 @@ export interface Messages {
   missingReadingLanguages: (packages: string[]) => string
   unreadableHelperAnswer: string
   noCaptureInProgress: string
+  recordingStarted: string
+  recordingStartedHint: string
+  recordingSaved: string
+  recordingAlsoIn: (folder: string) => string
+  recordingFailed: string
+  recordingStoppedEarly: string
+  recordingNeedsPackages: (packages: string[]) => string
+  recordingScreenUnknown: string
+  recordingAreaTooSmall: string
 
   overlayToolbarLabel: string
   copy: string
   copyText: string
+  record: string
   blur: string
   cancel: string
   keyEnter: string

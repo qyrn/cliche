@@ -34,19 +34,24 @@ function clippedToFrame(window: Rect, screen: Rect, scale: number, frame: Size):
   return { x: left, y: top, width: right - left, height: bottom - top }
 }
 
+export function screenOf(layout: unknown): Region | null {
+  if (typeof layout !== 'object' || layout === null || !('screen' in layout) || !isRect(layout.screen)) {
+    return null
+  }
+  return layout.screen.width > 0 && layout.screen.height > 0 ? layout.screen : null
+}
+
 export function windowRegionsIn(layout: unknown, frame: Size): Region[] {
+  const screen = screenOf(layout)
   if (
+    !screen ||
     typeof layout !== 'object' ||
     layout === null ||
-    !('screen' in layout) ||
     !('windows' in layout) ||
-    !isRect(layout.screen) ||
-    layout.screen.width <= 0 ||
     !Array.isArray(layout.windows)
   ) {
     return []
   }
-  const screen = layout.screen
   const scale = frame.width / screen.width
   return layout.windows
     .filter(isRect)

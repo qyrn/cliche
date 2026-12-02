@@ -3,6 +3,7 @@ export const IpcChannel = {
   OverlayFrameDrawn: 'overlay:frame-drawn',
   OverlayCopy: 'overlay:copy',
   OverlayReadText: 'overlay:read-text',
+  OverlayRecord: 'overlay:record',
   OverlayFindPersonalInfo: 'overlay:find-personal-info',
   OverlayDismiss: 'overlay:dismiss',
   HistoryList: 'history:list',
@@ -52,6 +53,7 @@ export interface OverlayBridge {
   frameDrawn(): void
   copy(request: ExportRequest): void
   readText(request: ExportRequest): void
+  record(region: Region): void
   findPersonalInfo(zone: Region): Promise<Region[]>
   dismiss(): void
 }

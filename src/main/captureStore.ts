@@ -13,25 +13,28 @@ function twoDigits(value: number): string {
   return String(value).padStart(2, '0')
 }
 
-function timestampedName(date: Date, attempt: number): string {
+function timestampedName(date: Date, attempt: number, extension: string): string {
   const day = `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`
   const time = `${twoDigits(date.getHours())}-${twoDigits(date.getMinutes())}-${twoDigits(date.getSeconds())}`
   const suffix = attempt === 0 ? '' : `_${attempt + 1}`
-  return `${day}_${time}${suffix}.png`
+  return `${day}_${time}${suffix}${extension}`
 }
 
 function isFileAlreadyThere(error: unknown): boolean {
   return error instanceof Error && 'code' in error && error.code === 'EEXIST'
 }
 
-export async function saveCapture(png: Buffer): Promise<string> {
-  const directory = captureDirectory()
+export async function writeTimestampedFile(
+  directory: string,
+  extension: string,
+  data: Uint8Array | string
+): Promise<string> {
   await mkdir(directory, { recursive: true })
   const now = new Date()
   for (let attempt = 0; ; attempt++) {
-    const path = join(directory, timestampedName(now, attempt))
+    const path = join(directory, timestampedName(now, attempt, extension))
     try {
-      await writeFile(path, png, { flag: 'wx' })
+      await writeFile(path, data, { flag: 'wx' })
       return path
     } catch (error) {
       if (!isFileAlreadyThere(error)) {
@@ -39,6 +42,10 @@ export async function saveCapture(png: Buffer): Promise<string> {
       }
     }
   }
+}
+
+export function saveCapture(png: Buffer): Promise<string> {
+  return writeTimestampedFile(captureDirectory(), CAPTURE_EXTENSION, png)
 }
 
 export function resolveCapturePath(name: unknown): string {

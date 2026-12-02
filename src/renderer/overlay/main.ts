@@ -266,6 +266,10 @@ function readRegionText(): void {
   void finishWith(window.overlay.readText)
 }
 
+function recordRegion(): void {
+  void finishWith((request) => window.overlay.record(request.region))
+}
+
 shadeCanvas.addEventListener('pointerdown', (event) => {
   if (event.button !== 0) {
     return
@@ -356,6 +360,8 @@ window.addEventListener('keydown', (event) => {
     copyRegion()
   } else if (event.key.toLowerCase() === 't' && !event.ctrlKey && !event.altKey) {
     readRegionText()
+  } else if (event.key.toLowerCase() === 'r' && !event.ctrlKey && !event.altKey) {
+    recordRegion()
   } else if (event.key.toLowerCase() === 'b' && !event.ctrlKey && !event.altKey && selection) {
     toggleBlurring()
   } else if (event.ctrlKey && event.key.toLowerCase() === 'z') {
@@ -378,6 +384,8 @@ actionBar.addEventListener('click', (event) => {
     copyRegion()
   } else if (action === 'text') {
     readRegionText()
+  } else if (action === 'record') {
+    recordRegion()
   } else if (action === 'blur') {
     toggleBlurring()
   } else if (action === 'dismiss') {

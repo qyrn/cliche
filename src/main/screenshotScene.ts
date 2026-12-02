@@ -16,7 +16,7 @@ export interface Scene {
   sampleRegions: Region[]
 }
 
-type ScenePixels = Omit<CapturedFrame, 'windows'>
+type ScenePixels = Omit<CapturedFrame, 'windows' | 'logicalScreen'>
 type SceneTargets = Omit<Scene, 'frame'> & { windows: Region[] }
 
 const SCENE_READY = 'document.fonts.ready.then(() => [...document.images].every((image) => image.complete))'
@@ -102,5 +102,5 @@ export async function renderScene(): Promise<Scene> {
   const measured: unknown = await window.webContents.executeJavaScript(MEASURE_TARGETS)
   const pixels = pixelsOf(await window.webContents.capturePage())
   const { windows, ...targets } = targetsWithin(measured, pixels)
-  return { frame: { ...pixels, windows }, ...targets }
+  return { frame: { ...pixels, windows, logicalScreen: null }, ...targets }
 }

@@ -90,7 +90,12 @@
         "glib2",
         "wl-clipboard",
         "tesseract",
-        "tesseract-data-eng"
+        "tesseract-data-eng",
+        "gstreamer",
+        "gst-plugins-base",
+        "gst-plugins-good",
+        "gst-plugins-ugly",
+        "gst-plugin-pipewire"
       ]
     }
   },

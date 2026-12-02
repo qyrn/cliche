@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: sudo apt-get update && sudo apt-get install -y libsystemd-dev
+      - run: sudo apt-get update && sudo apt-get install -y libsystemd-dev libwayland-dev
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint

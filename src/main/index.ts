@@ -11,6 +11,7 @@ import { notify } from './notify'
 import { systemReadingLanguages } from './readingLanguages'
 import { prepareOverlay } from './overlayWindow'
 import { runScreenshotMode } from './screenshotMode'
+import { isRecording, stopRecording } from './screenRecorder'
 import { createTray } from './tray'
 import { uiText } from './uiText'
 
@@ -55,6 +56,12 @@ if (screenshotDirectory) {
 } else {
   app.on('second-instance', (_event, argv) => handleLaunchArguments(argv))
   app.on('window-all-closed', stayInTray)
+  app.on('before-quit', (event) => {
+    if (isRecording()) {
+      event.preventDefault()
+      void stopRecording().then(() => app.quit())
+    }
+  })
   app.on('will-quit', releaseCaptureShortcut)
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.on(signal, () => app.quit())

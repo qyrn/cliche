@@ -1,11 +1,12 @@
 import { homedir } from 'node:os'
 import { relative } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { ipcMain, nativeImage, type IpcMainEvent } from 'electron'
 import { IpcChannel, type Region } from '../shared/types'
 import { readNewCaptureFirst } from './captureIndexer'
 import { captureDirectory, saveCapture } from './captureStore'
 import { copyPngToClipboard } from './waylandClipboard'
-import { toExportRequestWithin } from './frameRegion'
+import { toExportRequestWithin, toRegionWithin } from './frameRegion'
 import { notifyHistoryChanged, showHistoryWindow } from './historyWindow'
 import { notify } from './notify'
 import {
@@ -17,13 +18,16 @@ import {
   whenOverlayReady
 } from './overlayWindow'
 import { scanFrameForPersonalInfo } from './personalInfoScan'
+import { recordingAreaOf, type RecordingArea } from './recordingArea'
 import { exportRegion, type ExportedCapture } from './regionExport'
+import { isRecording, startRecording, stopRecording } from './screenRecorder'
 import { grabActiveScreen, type CapturedFrame } from './screenGrab'
 import { copyTextFromImage } from './textRecognition'
 import { uiText } from './uiText'
 
 const TEXT_PREVIEW_LENGTH = 160
 const REVEAL_TIMEOUT_MS = 4000
+const OVERLAY_FADE_MS = 200
 
 let overlayBusy = false
 let pendingFrame: CapturedFrame | null = null
@@ -39,6 +43,10 @@ function previewOf(text: string): string {
 }
 
 export async function startCapture(): Promise<void> {
+  if (isRecording()) {
+    await stopRecording()
+    return
+  }
   if (overlayBusy) {
     return
   }
@@ -113,6 +121,32 @@ async function readTextFrom({ png }: ExportedCapture): Promise<void> {
   }
 }
 
+function recordingAreaFrom(payload: unknown): RecordingArea {
+  const frame = closeOverlay()
+  if (!frame) {
+    throw new Error(uiText().noCaptureInProgress)
+  }
+  if (!frame.logicalScreen) {
+    throw new Error(uiText().recordingScreenUnknown)
+  }
+  const area = recordingAreaOf(toRegionWithin(payload, frame), frame.width, frame.logicalScreen)
+  if (!area) {
+    throw new Error(uiText().recordingAreaTooSmall)
+  }
+  return area
+}
+
+async function recordRegion(payload: unknown): Promise<void> {
+  try {
+    const area = recordingAreaFrom(payload)
+    await delay(OVERLAY_FADE_MS)
+    await startRecording(area)
+    notify(uiText().recordingStarted, uiText().recordingStartedHint)
+  } catch (error) {
+    notify(uiText().recordingFailed, errorMessage(error))
+  }
+}
+
 function personalInfoIn(payload: unknown): Promise<Region[]> {
   return pendingFrame ? scanFrameForPersonalInfo(pendingFrame, payload) : Promise.resolve([])
 }
@@ -144,6 +178,7 @@ export function registerCaptureFlow(): void {
   ipcMain.handle(IpcChannel.OverlayFindPersonalInfo, (event, payload: unknown) =>
     isOverlayWebContents(event.sender) ? personalInfoIn(payload) : Promise.reject(new Error('Appel refusé'))
   )
+  ipcMain.on(IpcChannel.OverlayRecord, fromOverlay(recordRegion))
   ipcMain.on(
     IpcChannel.OverlayReadText,
     fromOverlay(async (payload) => readTextFrom(await takeRegion(payload)))
