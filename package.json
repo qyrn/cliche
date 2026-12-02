@@ -95,7 +95,9 @@
         "gst-plugins-base",
         "gst-plugins-good",
         "gst-plugins-ugly",
-        "gst-plugin-pipewire"
+        "gst-plugin-pipewire",
+        "gst-libav",
+        "pipewire-pulse"
       ]
     }
   },

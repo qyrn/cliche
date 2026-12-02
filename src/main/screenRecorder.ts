@@ -5,6 +5,7 @@ import { join, relative } from 'node:path'
 import { app, shell } from 'electron'
 import { writeTimestampedFile } from './captureStore'
 import { notify } from './notify'
+import { heardAudioMonitor } from './audioOutput'
 import type { RecordingArea } from './recordingArea'
 import { findMissingRecordingPackages } from './recordingTools'
 import { resourcePath } from './resourcePath'
@@ -97,10 +98,11 @@ export async function startRecording(area: RecordingArea): Promise<void> {
   if (missingPackages.length > 0) {
     throw new Error(uiText().recordingNeedsPackages(missingPackages))
   }
+  const audioMonitor = await heardAudioMonitor()
   const path = await writeTimestampedFile(recordingDirectory(), RECORDING_EXTENSION, '')
   const child = spawn(
     resourcePath('bin', 'kwin-record'),
-    [area.x, area.y, area.width, area.height, area.scale].map(String).concat(path),
+    [area.x, area.y, area.width, area.height, area.scale].map(String).concat(path, audioMonitor),
     { stdio: ['ignore', 'pipe', 'pipe'] }
   )
   active = { child, closed: new Promise((resolve) => child.once('close', () => resolve())) }

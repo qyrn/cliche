@@ -7,7 +7,11 @@ const ELEMENT_PACKAGES = {
   videoconvert: 'gst-plugins-base',
   videoscale: 'gst-plugins-base',
   x264enc: 'gst-plugins-ugly',
-  mp4mux: 'gst-plugins-good'
+  mp4mux: 'gst-plugins-good',
+  pulsesrc: 'gst-plugins-good',
+  audioconvert: 'gst-plugins-base',
+  audioresample: 'gst-plugins-base',
+  avenc_aac: 'gst-libav'
 } as const
 
 type ElementCheck = 'present' | 'missing' | 'no-gstreamer'

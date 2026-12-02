@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include <ctype.h>
 #include <errno.h>
 #include <inttypes.h>
 #include <math.h>
@@ -37,6 +38,7 @@ typedef struct {
   unsigned height;
   double scale;
   const char *output_path;
+  const char *audio_device;
 } RecordRequest;
 
 static void on_global(void *data, struct wl_registry *registry, uint32_t name, const char *interface,
@@ -85,8 +87,20 @@ static void on_serial(void *data, struct zkde_screencast_stream_unstable_v1 *str
 static const struct zkde_screencast_stream_unstable_v1_listener stream_listener = {on_closed, on_created, on_failed,
                                                                                    on_serial};
 
+static int is_safe_device_name(const char *name) {
+  if (!*name) {
+    return 0;
+  }
+  for (const char *letter = name; *letter; letter++) {
+    if (!isalnum((unsigned char)*letter) && !strchr("_.:@-", *letter)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 static int parse_request(int argc, char **argv, RecordRequest *request) {
-  if (argc != 7) {
+  if (argc != 8 || !is_safe_device_name(argv[7])) {
     return -1;
   }
   char *end = NULL;
@@ -108,6 +122,7 @@ static int parse_request(int argc, char **argv, RecordRequest *request) {
   request->width = (unsigned)values[2];
   request->height = (unsigned)values[3];
   request->output_path = argv[6];
+  request->audio_device = argv[7];
   return 0;
 }
 
@@ -120,6 +135,7 @@ static pid_t start_recorder(const StreamState *state, const RecordRequest *reque
   char source[96];
   char caps[128];
   char location[4200];
+  char audio_device[320];
   if (state->has_serial) {
     snprintf(source, sizeof source, "target-object=%" PRIu64, state->object_serial);
   } else {
@@ -128,6 +144,7 @@ static pid_t start_recorder(const StreamState *state, const RecordRequest *reque
   snprintf(caps, sizeof caps, "video/x-raw,format=I420,width=%u,height=%u", even_pixels(request->width, request->scale),
            even_pixels(request->height, request->scale));
   snprintf(location, sizeof location, "location=\"%s\"", request->output_path);
+  snprintf(audio_device, sizeof audio_device, "device=%s", request->audio_device);
 
   pid_t child = fork();
   if (child != 0) {
@@ -155,11 +172,34 @@ static pid_t start_recorder(const StreamState *state, const RecordRequest *reque
                              "quantizer=22",
                              "key-int-max=120",
                              "!",
+                             "queue",
+                             "max-size-time=0",
+                             "max-size-buffers=0",
+                             "max-size-bytes=0",
+                             "!",
                              "mp4mux",
+                             "name=mux",
                              "faststart=true",
                              "!",
                              "filesink",
                              location,
+                             "pulsesrc",
+                             audio_device,
+                             "do-timestamp=true",
+                             "!",
+                             "audioconvert",
+                             "!",
+                             "audioresample",
+                             "!",
+                             "avenc_aac",
+                             "bitrate=192000",
+                             "!",
+                             "queue",
+                             "max-size-time=0",
+                             "max-size-buffers=0",
+                             "max-size-bytes=0",
+                             "!",
+                             "mux.",
                              NULL};
   execvp(arguments[0], arguments);
   fprintf(stderr, "gst-launch-1.0: %s\n", strerror(errno));
@@ -223,7 +263,7 @@ static int follow_recorder(struct wl_display *display, StreamState *state, pid_t
 int main(int argc, char **argv) {
   RecordRequest request;
   if (parse_request(argc, argv, &request) < 0) {
-    fputs("usage: kwin-record x y width height scale output.mp4\n", stderr);
+    fputs("usage: kwin-record x y width height scale output.mp4 audio-device\n", stderr);
     return EXIT_USAGE;
   }
   prctl(PR_SET_PDEATHSIG, SIGINT);
