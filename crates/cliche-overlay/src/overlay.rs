@@ -182,10 +182,13 @@ impl Overlay {
                 let Some((x, y)) = gesture.start_point() else {
                     return;
                 };
-                overlay
+                let blurred = overlay
                     .selector
                     .borrow_mut()
                     .release(overlay.frame_point(x + dx, y + dy));
+                if blurred {
+                    overlay.repaint_blurs();
+                }
                 overlay.refresh();
             }
         ));

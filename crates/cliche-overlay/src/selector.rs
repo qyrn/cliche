@@ -139,9 +139,10 @@ impl Selector {
         }
     }
 
-    pub fn release(&mut self, point: Point) {
+    pub fn release(&mut self, point: Point) -> bool {
+        let blur_count = self.blurs.len();
         match self.gesture {
-            Gesture::Idle => return,
+            Gesture::Idle => return false,
             Gesture::Blurring { .. } => {
                 if let Some(draft) = self
                     .blur_draft
@@ -167,6 +168,7 @@ impl Selector {
         }
         self.hovered_window = None;
         self.gesture = Gesture::Idle;
+        self.blurs.len() != blur_count
     }
 
     pub fn hover(&mut self, point: Point) -> bool {
@@ -331,7 +333,7 @@ mod tests {
         assert!(selector.toggle_blurring().is_some());
         selector.press(point(20.0, 20.0), MARGIN);
         selector.drag(point(40.0, 30.0));
-        selector.release(point(40.0, 30.0));
+        assert!(selector.release(point(40.0, 30.0)));
         assert_eq!(
             selector.blurs(),
             &[Region {
