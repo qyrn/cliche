@@ -1,0 +1,28 @@
+pkgname=cliche
+pkgver=0.7.0
+pkgrel=1
+pkgdesc="Screenshots with history and text recognition for KDE Plasma on Wayland"
+arch=('x86_64')
+url="https://github.com/qyrn/cliche"
+license=('MIT')
+depends=(
+  'gtk4' 'gtk4-layer-shell' 'glib2' 'systemd-libs' 'wayland' 'wl-clipboard' 'xdg-utils'
+  'tesseract' 'tesseract-data-eng'
+  'gstreamer' 'gst-plugins-base' 'gst-plugins-good' 'gst-plugins-ugly' 'gst-plugin-pipewire' 'gst-libav'
+  'pipewire-pulse'
+)
+
+package() {
+  local root="$startdir/.."
+  for binary in cliche cliche-overlay cliche-history cliche-indicator; do
+    install -Dm755 "$root/target/release/$binary" "$pkgdir/usr/bin/$binary"
+  done
+  for helper in kwin-grab kwin-windows kwin-record; do
+    install -Dm755 "$root/resources/bin/$helper" "$pkgdir/usr/share/cliche/bin/$helper"
+  done
+  install -Dm644 -t "$pkgdir/usr/share/cliche/tray" "$root"/resources/tray/*.png
+  install -Dm644 "$root/resources/icon.png" "$pkgdir/usr/share/cliche/icon.png"
+  install -Dm644 "$root/resources/icon.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/cliche.png"
+  install -Dm644 "$root/packaging/cliche.desktop" "$pkgdir/usr/share/applications/cliche.desktop"
+  install -Dm644 "$root/LICENSE" "$pkgdir/usr/share/licenses/cliche/LICENSE"
+}

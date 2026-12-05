@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=cliché
+Comment=Screenshots with history and text recognition
+Comment[fr]=Captures d'écran avec historique et lecture du texte
+Exec=cliche
+Icon=cliche
+Terminal=false
+Categories=Utility;
+Keywords=screenshot;capture;ocr;
+StartupWMClass=io.github.qyrn.Cliche.History
+Actions=capture;
+
+[Desktop Action capture]
+Name=Capture a region
+Name[fr]=Capturer une zone
+Exec=cliche --capture

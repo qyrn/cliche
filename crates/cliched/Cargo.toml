@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[[bin]]
+name = "cliche"
+path = "src/main.rs"
+
 [dependencies]
 cliche-shared = { version = "0.7.0", path = "../cliche-shared" }
 futures-util = "0.3.34"
