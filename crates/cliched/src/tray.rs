@@ -5,7 +5,7 @@ use ksni::{Icon, MenuItem, ToolTip};
 use tokio::sync::mpsc::UnboundedSender;
 
 use crate::command::Command;
-use crate::texts::Texts;
+use cliche_shared::texts::Texts;
 
 pub struct CaptureTray {
     pub texts: &'static Texts,

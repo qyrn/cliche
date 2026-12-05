@@ -3,7 +3,7 @@ use std::path::Path;
 
 use tokio::process::{Child, Command};
 
-use crate::paths::sibling_executable;
+use cliche_shared::paths::sibling_executable;
 
 pub fn launch(executable: &str) -> io::Result<Child> {
     Command::new(sibling_executable(executable)).spawn()

@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+cliche-shared = { version = "0.7.0", path = "../cliche-shared" }
 futures-util = "0.3.34"
 ksni = "0.3.8"
 png = "0.18.1"

@@ -2,7 +2,7 @@ use std::fs;
 use std::io;
 use std::path::PathBuf;
 
-use crate::paths::{app_config_directory, config_directory, resource_directory};
+use cliche_shared::paths::{app_config_directory, config_directory, resource_directory};
 
 const CONFIGURED_MARKER: &str = "autostart-configured";
 const INSTALLED_PREFIXES: [&str; 2] = ["/usr/", "/opt/"];

@@ -2,9 +2,7 @@ mod autostart;
 mod command;
 mod launcher;
 mod notify;
-mod paths;
 mod print_key;
-mod texts;
 mod tray;
 
 use std::process::ExitCode;
@@ -19,8 +17,9 @@ use zbus::{Connection, interface};
 use crate::command::Command;
 use crate::notify::notify;
 use crate::print_key::PrintKey;
-use crate::texts::{Texts, texts};
 use crate::tray::{CaptureTray, tray_icons};
+use cliche_shared::paths;
+use cliche_shared::texts::{Texts, texts};
 
 const BUS_NAME: &str = "io.github.qyrn.Cliche";
 const OBJECT_PATH: &str = "/io/github/qyrn/Cliche";
