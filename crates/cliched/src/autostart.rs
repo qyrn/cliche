@@ -33,7 +33,7 @@ fn autostart_entry() -> String {
     let executable = current_executable().unwrap_or_default();
     let icon = resource_directory().join("icon.png");
     format!(
-        "[Desktop Entry]\nType=Application\nName=cliché\nExec=\"{}\"\nIcon={}\nNoDisplay=true\nTerminal=false\n",
+        "[Desktop Entry]\nType=Application\nName=cliché\nExec=\"{}\" --hidden\nIcon={}\nNoDisplay=true\nTerminal=false\n",
         executable.display(),
         icon.display()
     )
