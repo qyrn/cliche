@@ -48,23 +48,23 @@ pub fn encode_png(image: &RgbImage) -> Result<Vec<u8>, String> {
     Ok(png)
 }
 
-fn timestamped_name(stamp: &str, attempt: u32) -> String {
+fn timestamped_name(stamp: &str, attempt: u32, extension: &str) -> String {
     match attempt {
-        0 => format!("{stamp}.png"),
-        _ => format!("{stamp}_{}.png", attempt + 1),
+        0 => format!("{stamp}.{extension}"),
+        _ => format!("{stamp}_{}.{extension}", attempt + 1),
     }
 }
 
-pub fn save_capture(directory: &Path, png: &[u8]) -> io::Result<PathBuf> {
+pub fn save_timestamped(directory: &Path, extension: &str, data: &[u8]) -> io::Result<PathBuf> {
     fs::create_dir_all(directory)?;
     let stamp = glib::DateTime::now_local()
         .and_then(|now| now.format("%Y-%m-%d_%H-%M-%S"))
         .map_err(|error| io::Error::other(error.to_string()))?;
     for attempt in 0.. {
-        let path = directory.join(timestamped_name(&stamp, attempt));
+        let path = directory.join(timestamped_name(&stamp, attempt, extension));
         match OpenOptions::new().write(true).create_new(true).open(&path) {
             Ok(mut file) => {
-                file.write_all(png)?;
+                file.write_all(data)?;
                 return Ok(path);
             }
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
@@ -101,12 +101,12 @@ mod tests {
     #[test]
     fn numbers_files_taken_the_same_second() {
         assert_eq!(
-            timestamped_name("2026-12-05_09-30-00", 0),
+            timestamped_name("2026-12-05_09-30-00", 0, "png"),
             "2026-12-05_09-30-00.png"
         );
         assert_eq!(
-            timestamped_name("2026-12-05_09-30-00", 1),
-            "2026-12-05_09-30-00_2.png"
+            timestamped_name("2026-12-05_09-30-00", 1, "mp4"),
+            "2026-12-05_09-30-00_2.mp4"
         );
     }
 }

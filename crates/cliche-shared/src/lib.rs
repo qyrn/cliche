@@ -1,7 +1,9 @@
+pub mod daemon_bus;
 pub mod geometry;
 pub mod ocr;
 pub mod paths;
 pub mod pixelate;
+pub mod recording;
 pub mod texts;
 pub mod tools;
 pub mod window_layout;

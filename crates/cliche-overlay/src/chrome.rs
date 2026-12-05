@@ -71,6 +71,7 @@ window { background: transparent; }
 pub enum Action {
     Copy,
     ReadText,
+    Record,
     Blur,
     Dismiss,
 }
@@ -158,6 +159,7 @@ impl Chrome {
         let buttons = [
             (texts.copy, texts.key_enter, Action::Copy),
             (texts.copy_text, "T", Action::ReadText),
+            (texts.record, "R", Action::Record),
             (texts.blur, "B", Action::Blur),
             (texts.cancel, texts.key_escape, Action::Dismiss),
         ];

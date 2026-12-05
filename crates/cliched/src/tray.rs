@@ -11,7 +11,13 @@ pub struct CaptureTray {
     pub texts: &'static Texts,
     pub commands: UnboundedSender<Command>,
     pub launch_at_login: Option<bool>,
-    pub icons: Vec<Icon>,
+    pub icons: TrayIcons,
+    pub recording: bool,
+}
+
+pub struct TrayIcons {
+    pub idle: Vec<Icon>,
+    pub recording: Vec<Icon>,
 }
 
 impl CaptureTray {
@@ -22,7 +28,7 @@ impl CaptureTray {
     fn action(label: &str, command: Command) -> MenuItem<Self> {
         StandardItem {
             label: label.to_owned(),
-            activate: Box::new(move |tray: &mut Self| tray.send(command)),
+            activate: Box::new(move |tray: &mut Self| tray.send(command.clone())),
             ..Default::default()
         }
         .into()
@@ -39,24 +45,42 @@ impl ksni::Tray for CaptureTray {
     }
 
     fn icon_pixmap(&self) -> Vec<Icon> {
-        self.icons.clone()
+        if self.recording {
+            self.icons.recording.clone()
+        } else {
+            self.icons.idle.clone()
+        }
     }
 
     fn tool_tip(&self) -> ToolTip {
+        let title = if self.recording {
+            self.texts.tray_recording_tooltip
+        } else {
+            "cliché"
+        };
         ToolTip {
-            title: "cliché".to_owned(),
+            title: title.to_owned(),
             ..Default::default()
         }
     }
 
     fn activate(&mut self, _x: i32, _y: i32) {
-        self.send(Command::ShowHistory);
+        self.send(if self.recording {
+            Command::StopRecording
+        } else {
+            Command::ShowHistory
+        });
     }
 
     fn menu(&self) -> Vec<MenuItem<Self>> {
         let texts = self.texts;
+        let first = if self.recording {
+            Self::action(texts.tray_stop_recording, Command::StopRecording)
+        } else {
+            Self::action(texts.tray_capture, Command::Capture)
+        };
         let mut items = vec![
-            Self::action(texts.tray_capture, Command::Capture),
+            first,
             Self::action(texts.tray_history, Command::ShowHistory),
             Self::action(texts.tray_open_folder, Command::OpenCaptures),
             Self::action(texts.tray_open_videos, Command::OpenVideos),
@@ -103,9 +127,16 @@ fn argb_icon(path: &Path) -> Option<Icon> {
     })
 }
 
-pub fn tray_icons(directory: &Path) -> Vec<Icon> {
-    ["tray.png", "tray@2x.png"]
+fn icon_sizes(directory: &Path, name: &str) -> Vec<Icon> {
+    [format!("{name}.png"), format!("{name}@2x.png")]
         .iter()
-        .filter_map(|name| argb_icon(&directory.join(name)))
+        .filter_map(|file| argb_icon(&directory.join(file)))
         .collect()
+}
+
+pub fn tray_icons(directory: &Path) -> TrayIcons {
+    TrayIcons {
+        idle: icon_sizes(directory, "tray"),
+        recording: icon_sizes(directory, "tray-recording"),
+    }
 }

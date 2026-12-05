@@ -33,6 +33,20 @@ pub struct Texts {
     pub searching_personal_info: &'static str,
     pub personal_info_blurred: fn(usize) -> String,
     pub personal_info_failed: &'static str,
+    pub tray_stop_recording: &'static str,
+    pub tray_recording_tooltip: &'static str,
+    pub record: &'static str,
+    pub key_print: &'static str,
+    pub recording_stop_hint: &'static str,
+    pub recording_started: &'static str,
+    pub recording_started_hint: &'static str,
+    pub recording_saved: &'static str,
+    pub recording_also_in: fn(&str) -> String,
+    pub recording_failed: &'static str,
+    pub recording_stopped_early: &'static str,
+    pub recording_needs_packages: fn(&[String]) -> String,
+    pub recording_screen_unknown: &'static str,
+    pub recording_area_too_small: &'static str,
 }
 
 const FRENCH: Texts = Texts {
@@ -79,6 +93,24 @@ const FRENCH: Texts = Texts {
         _ => format!("{count} infos perso floutées"),
     },
     personal_info_failed: "Impossible de chercher les infos perso",
+    tray_stop_recording: "Arrêter l'enregistrement",
+    tray_recording_tooltip: "cliché, enregistrement en cours",
+    record: "Filmer",
+    key_print: "Impr",
+    recording_stop_hint: "pour arrêter",
+    recording_started: "Ça tourne !",
+    recording_started_hint: "Appuie sur Impr ou clique sur l'icône de cliché pour arrêter.",
+    recording_saved: "Vidéo copiée",
+    recording_also_in: |folder| {
+        format!("Colle-la où tu veux, elle est aussi rangée dans {folder}.")
+    },
+    recording_failed: "L'enregistrement a échoué",
+    recording_stopped_early: "L'enregistrement s'est arrêté tout seul, réessaie.",
+    recording_needs_packages: |packages| {
+        format!("Pour filmer l'écran, installe {}.", packages.join(", "))
+    },
+    recording_screen_unknown: "Impossible de savoir quel écran filmer, réessaie.",
+    recording_area_too_small: "La zone est trop petite pour être filmée, prends-en une plus grande.",
 };
 
 const ENGLISH: Texts = Texts {
@@ -125,6 +157,22 @@ const ENGLISH: Texts = Texts {
         _ => format!("Blurred {count} personal details"),
     },
     personal_info_failed: "Couldn't look for personal details",
+    tray_stop_recording: "Stop recording",
+    tray_recording_tooltip: "cliché, recording",
+    record: "Record",
+    key_print: "Print",
+    recording_stop_hint: "to stop",
+    recording_started: "Recording",
+    recording_started_hint: "Press Print or click the cliché icon to stop.",
+    recording_saved: "Video copied",
+    recording_also_in: |folder| format!("Paste it anywhere, it's also saved in {folder}."),
+    recording_failed: "Recording failed",
+    recording_stopped_early: "The recording stopped on its own, try again.",
+    recording_needs_packages: |packages| {
+        format!("To record the screen, install {}.", packages.join(", "))
+    },
+    recording_screen_unknown: "Couldn't tell which screen to record, try again.",
+    recording_area_too_small: "This area is too small to record, pick a bigger one.",
 };
 
 pub fn system_locales() -> Vec<String> {

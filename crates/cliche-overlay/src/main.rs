@@ -12,6 +12,7 @@ mod view;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use cliche_shared::daemon_bus::CLICK_DOES_NOTHING;
 use cliche_shared::texts::texts;
 use cliche_shared::window_layout::{WindowLayout, window_regions};
 use gtk::prelude::*;
@@ -53,7 +54,8 @@ fn open_overlay(app: &gtk::Application, grab: Grab) -> Rc<Overlay> {
         }
         None => Vec::new(),
     };
-    let overlay = Overlay::new(app, &window, grab.frame, windows);
+    let screen = grab.layout.as_ref().map(|layout| layout.screen);
+    let overlay = Overlay::new(app, &window, grab.frame, windows, screen);
     window.present();
     overlay
 }
@@ -72,8 +74,8 @@ fn main() -> glib::ExitCode {
         };
         match grabbing.join() {
             Ok(Ok(grab)) => *opened.borrow_mut() = Some(open_overlay(app, grab)),
-            Ok(Err(error)) => notify(texts().capture_failed, &error, None),
-            Err(_) => notify(texts().capture_failed, "", None),
+            Ok(Err(error)) => notify(texts().capture_failed, &error, None, CLICK_DOES_NOTHING),
+            Err(_) => notify(texts().capture_failed, "", None, CLICK_DOES_NOTHING),
         }
     });
     app.run_with_args::<&str>(&[])

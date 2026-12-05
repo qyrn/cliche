@@ -1,0 +1,10 @@
+[package]
+name = "cliche-indicator"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cliche-shared = { version = "0.7.0", path = "../cliche-shared" }
+gtk = { version = "0.11.5", package = "gtk4", features = ["v4_16"] }
+gtk4-layer-shell = "0.9.0"

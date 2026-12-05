@@ -39,3 +39,27 @@ pub fn copy_to_clipboard(data: &[u8], mime_type: &str) -> Result<(), String> {
         ))
     }
 }
+
+pub fn file_uri(path: &std::path::Path) -> String {
+    use std::os::unix::ffi::OsStrExt;
+    let mut uri = String::from("file://");
+    for byte in path.as_os_str().as_bytes() {
+        if byte.is_ascii_alphanumeric() || b"/-._~".contains(byte) {
+            uri.push(char::from(*byte));
+        } else {
+            uri.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    uri
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn file_uris_escape_spaces_and_accents() {
+        let uri = file_uri(std::path::Path::new("/home/me/Vidéos/mon film.mp4"));
+        assert_eq!(uri, "file:///home/me/Vid%C3%A9os/mon%20film.mp4");
+    }
+}

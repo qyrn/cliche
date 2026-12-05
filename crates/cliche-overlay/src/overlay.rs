@@ -5,6 +5,7 @@ use std::sync::Arc;
 use cliche_shared::geometry::{Arrow, Bounds, Point, Region};
 use cliche_shared::ocr::recognize_words;
 use cliche_shared::texts::{Texts, texts};
+use cliche_shared::window_layout::LogicalRect;
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 
@@ -33,6 +34,7 @@ pub struct Overlay {
     view: ShadeView,
     chrome: Chrome,
     frame: Arc<Frame>,
+    screen: Option<LogicalRect>,
     selector: RefCell<Selector>,
     pointer: Cell<Option<(f64, f64)>>,
     detection: RefCell<Detection>,
@@ -58,6 +60,7 @@ impl Overlay {
         window: &gtk::ApplicationWindow,
         frame: Frame,
         windows: Vec<Region>,
+        screen: Option<LogicalRect>,
     ) -> Rc<Self> {
         let bounds = Bounds {
             width: frame.width,
@@ -76,6 +79,7 @@ impl Overlay {
                 view: ShadeView::default(),
                 chrome,
                 frame: Arc::new(frame),
+                screen,
                 selector: RefCell::new(Selector::new(bounds, windows)),
                 pointer: Cell::new(None),
                 detection: RefCell::default(),
@@ -276,6 +280,8 @@ impl Overlay {
             self.act(Action::Copy);
         } else if plain && letter == gdk::Key::t {
             self.act(Action::ReadText);
+        } else if plain && letter == gdk::Key::r {
+            self.act(Action::Record);
         } else if plain && letter == gdk::Key::b {
             self.act(Action::Blur);
         } else if control && letter == gdk::Key::z {
@@ -298,6 +304,7 @@ impl Overlay {
         match action {
             Action::Copy => self.finish_with(Finish::Copy),
             Action::ReadText => self.finish_with(Finish::ReadText),
+            Action::Record => self.finish_with(Finish::Record),
             Action::Blur => self.toggle_blurring(),
             Action::Dismiss => self.app.quit(),
         }
@@ -370,10 +377,11 @@ impl Overlay {
         };
         self.window.set_visible(false);
         let frame = Arc::clone(&self.frame);
+        let screen = self.screen;
         let app = self.app.clone();
         let hold = app.hold();
         glib::spawn_future_local(async move {
-            let _ = gio::spawn_blocking(move || finish(kind, &frame, region, &blurs)).await;
+            let _ = gio::spawn_blocking(move || finish(kind, &frame, region, &blurs, screen)).await;
             drop(hold);
             app.quit();
         });

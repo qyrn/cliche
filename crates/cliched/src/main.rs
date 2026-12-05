@@ -1,46 +1,34 @@
+mod audio_output;
 mod autostart;
+mod bus;
 mod command;
+mod daemon;
 mod launcher;
 mod notify;
 mod print_key;
+mod recorder;
+mod recording_tools;
 mod tray;
 
 use std::process::ExitCode;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 
+use cliche_shared::daemon_bus::{BUS_NAME, OBJECT_PATH};
+use cliche_shared::paths;
+use cliche_shared::texts::texts;
 use ksni::TrayMethods;
 use tokio::signal::unix::{SignalKind, signal};
-use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
+use tokio::sync::mpsc::unbounded_channel;
+use zbus::Connection;
 use zbus::fdo::{RequestNameFlags, RequestNameReply};
-use zbus::{Connection, interface};
 
+use crate::bus::{DaemonInterface, forward_to_running_instance};
 use crate::command::Command;
-use crate::notify::notify;
+use crate::daemon::{Daemon, Flow};
 use crate::print_key::PrintKey;
 use crate::tray::{CaptureTray, tray_icons};
-use cliche_shared::paths;
-use cliche_shared::texts::{Texts, texts};
 
-const BUS_NAME: &str = "io.github.qyrn.Cliche";
-const OBJECT_PATH: &str = "/io/github/qyrn/Cliche";
 const CAPTURE_FLAG: &str = "--capture";
 const HIDDEN_FLAG: &str = "--hidden";
-
-struct DaemonInterface {
-    commands: UnboundedSender<Command>,
-}
-
-#[interface(name = "io.github.qyrn.Cliche")]
-impl DaemonInterface {
-    fn capture(&self) {
-        let _ = self.commands.send(Command::Capture);
-    }
-
-    fn show_history(&self) {
-        let _ = self.commands.send(Command::ShowHistory);
-    }
-}
 
 fn launch_command(arguments: &[String]) -> Option<Command> {
     if arguments.iter().any(|argument| argument == CAPTURE_FLAG) {
@@ -49,67 +37,6 @@ fn launch_command(arguments: &[String]) -> Option<Command> {
         None
     } else {
         Some(Command::ShowHistory)
-    }
-}
-
-async fn forward_to_running_instance(
-    connection: &Connection,
-    command: Option<Command>,
-) -> zbus::Result<()> {
-    let method = match command {
-        Some(Command::Capture) => "Capture",
-        Some(_) => "ShowHistory",
-        None => return Ok(()),
-    };
-    connection
-        .call_method(Some(BUS_NAME), OBJECT_PATH, Some(BUS_NAME), method, &())
-        .await
-        .map(drop)
-}
-
-struct Daemon {
-    connection: Connection,
-    texts: &'static Texts,
-    overlay_running: Arc<AtomicBool>,
-}
-
-impl Daemon {
-    async fn report(&self, summary: &str, error: impl std::fmt::Display) {
-        notify(&self.connection, summary, &error.to_string()).await;
-    }
-
-    async fn run(&mut self, command: Command) {
-        match command {
-            Command::Capture => {
-                if self.overlay_running.load(Ordering::Relaxed) {
-                    return;
-                }
-                if let Err(error) =
-                    launcher::launch_watched("cliche-overlay", &self.overlay_running)
-                {
-                    self.report(self.texts.capture_failed, error).await;
-                }
-            }
-            Command::ShowHistory => {
-                if let Err(error) = launcher::launch("cliche-history") {
-                    eprintln!("Impossible d'ouvrir l'historique : {error}");
-                }
-            }
-            Command::OpenCaptures => open_logged(&paths::capture_directory()),
-            Command::OpenVideos => open_logged(&paths::recording_directory()),
-            Command::SetLaunchAtLogin(enabled) => {
-                if let Err(error) = autostart::set_launch_at_login(enabled) {
-                    eprintln!("Impossible de changer le lancement au démarrage : {error}");
-                }
-            }
-            Command::Quit => {}
-        }
-    }
-}
-
-fn open_logged(directory: &std::path::Path) {
-    if let Err(error) = launcher::open_directory(directory) {
-        eprintln!("Impossible d'ouvrir {} : {error}", directory.display());
     }
 }
 
@@ -136,7 +63,7 @@ async fn main() -> ExitCode {
         .request_name_with_flags(BUS_NAME, RequestNameFlags::DoNotQueue.into())
         .await;
     if !matches!(owned, Ok(RequestNameReply::PrimaryOwner)) {
-        return match forward_to_running_instance(&connection, first_command).await {
+        return match forward_to_running_instance(&connection, first_command.as_ref()).await {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("cliché tourne déjà mais ne répond pas : {error}");
@@ -154,6 +81,7 @@ async fn main() -> ExitCode {
         commands: commands.clone(),
         launch_at_login: autostart::can_launch_at_login().then(autostart::is_launched_at_login),
         icons: tray_icons(&paths::resource_directory().join("tray")),
+        recording: false,
     };
     let tray = match tray.spawn().await {
         Ok(handle) => Some(handle),
@@ -162,6 +90,15 @@ async fn main() -> ExitCode {
             None
         }
     };
+
+    let mut daemon = Daemon::new(connection.clone(), texts, commands.clone(), tray.clone());
+    let notifier = daemon.notifier.clone();
+    let click_commands = commands.clone();
+    tokio::spawn(async move {
+        if let Err(error) = notifier.forward_clicks(click_commands).await {
+            eprintln!("Impossible de suivre les clics sur les notifications : {error}");
+        }
+    });
 
     let print_key = match PrintKey::new(&connection, texts.shortcut_name).await {
         Ok(print_key) => Some(print_key),
@@ -179,20 +116,18 @@ async fn main() -> ExitCode {
             }
         });
         if !print_key.bind().await.unwrap_or(false) {
-            notify(
-                &connection,
-                texts.print_key_taken,
-                texts.print_key_taken_hint,
-            )
-            .await;
+            daemon
+                .notifier
+                .notify(
+                    texts.print_key_taken,
+                    texts.print_key_taken_hint,
+                    None,
+                    None,
+                )
+                .await;
         }
     }
 
-    let mut daemon = Daemon {
-        connection,
-        texts,
-        overlay_running: Arc::default(),
-    };
     if let Some(command) = first_command {
         daemon.run(command).await;
     }
@@ -203,15 +138,13 @@ async fn main() -> ExitCode {
         return ExitCode::FAILURE;
     };
     loop {
-        tokio::select! {
-            Some(command) = received.recv() => {
-                if command == Command::Quit {
-                    break;
-                }
-                daemon.run(command).await;
-            }
-            _ = terminate.recv() => break,
-            _ = interrupt.recv() => break,
+        let flow = tokio::select! {
+            Some(command) = received.recv() => daemon.run(command).await,
+            _ = terminate.recv() => daemon.quit(),
+            _ = interrupt.recv() => daemon.quit(),
+        };
+        if flow == Flow::Exit {
+            break;
         }
     }
 
