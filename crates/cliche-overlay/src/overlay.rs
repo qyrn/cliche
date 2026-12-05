@@ -361,9 +361,10 @@ impl Overlay {
             }
         }
         self.finishing.set(true);
-        let selector = self.selector.borrow();
-        let region = selector.export_region();
-        let blurs = selector.blurs().to_vec();
+        let (region, blurs) = {
+            let selector = self.selector.borrow();
+            (selector.export_region(), selector.blurs().to_vec())
+        };
         self.window.set_visible(false);
         let frame = Arc::clone(&self.frame);
         let app = self.app.clone();

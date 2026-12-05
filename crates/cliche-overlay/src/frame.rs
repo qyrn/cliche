@@ -58,6 +58,11 @@ fn grab_layout() -> Option<WindowLayout> {
         .stderr(Stdio::null())
         .spawn()
         .ok()?;
+    let mut stdout = child.stdout.take()?;
+    let reader = thread::spawn(move || {
+        let mut json = String::new();
+        stdout.read_to_string(&mut json).map(|_| json)
+    });
     let started = Instant::now();
     while child.try_wait().ok()?.is_none() {
         if started.elapsed() > LAYOUT_TIMEOUT {
@@ -67,8 +72,7 @@ fn grab_layout() -> Option<WindowLayout> {
         }
         thread::sleep(LAYOUT_POLL);
     }
-    let mut json = String::new();
-    child.stdout.take()?.read_to_string(&mut json).ok()?;
+    let json = reader.join().ok()?.ok()?;
     parse_window_layout(&json)
 }
 

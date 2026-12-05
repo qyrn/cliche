@@ -1,5 +1,7 @@
 use std::io;
 use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use tokio::process::{Child, Command};
 
@@ -14,8 +16,13 @@ pub fn open_directory(directory: &Path) -> io::Result<()> {
     Command::new("xdg-open").arg(directory).spawn().map(drop)
 }
 
-pub fn is_running(child: &mut Option<Child>) -> bool {
-    child
-        .as_mut()
-        .is_some_and(|process| matches!(process.try_wait(), Ok(None)))
+pub fn launch_watched(executable: &str, running: &Arc<AtomicBool>) -> io::Result<()> {
+    let mut child = launch(executable)?;
+    running.store(true, Ordering::Relaxed);
+    let running = Arc::clone(running);
+    tokio::spawn(async move {
+        let _ = child.wait().await;
+        running.store(false, Ordering::Relaxed);
+    });
+    Ok(())
 }

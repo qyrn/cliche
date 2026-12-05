@@ -6,9 +6,10 @@ mod print_key;
 mod tray;
 
 use std::process::ExitCode;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use ksni::TrayMethods;
-use tokio::process::Child;
 use tokio::signal::unix::{SignalKind, signal};
 use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 use zbus::fdo::{RequestNameFlags, RequestNameReply};
@@ -69,7 +70,7 @@ async fn forward_to_running_instance(
 struct Daemon {
     connection: Connection,
     texts: &'static Texts,
-    overlay: Option<Child>,
+    overlay_running: Arc<AtomicBool>,
 }
 
 impl Daemon {
@@ -80,12 +81,13 @@ impl Daemon {
     async fn run(&mut self, command: Command) {
         match command {
             Command::Capture => {
-                if launcher::is_running(&mut self.overlay) {
+                if self.overlay_running.load(Ordering::Relaxed) {
                     return;
                 }
-                match launcher::launch("cliche-overlay") {
-                    Ok(child) => self.overlay = Some(child),
-                    Err(error) => self.report(self.texts.capture_failed, error).await,
+                if let Err(error) =
+                    launcher::launch_watched("cliche-overlay", &self.overlay_running)
+                {
+                    self.report(self.texts.capture_failed, error).await;
                 }
             }
             Command::ShowHistory => {
@@ -189,7 +191,7 @@ async fn main() -> ExitCode {
     let mut daemon = Daemon {
         connection,
         texts,
-        overlay: None,
+        overlay_running: Arc::default(),
     };
     if let Some(command) = first_command {
         daemon.run(command).await;
