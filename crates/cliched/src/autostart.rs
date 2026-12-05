@@ -5,7 +5,6 @@ use std::path::PathBuf;
 use cliche_shared::paths::{app_config_directory, config_directory, resource_directory};
 
 const CONFIGURED_MARKER: &str = "autostart-configured";
-const INSTALLED_PREFIXES: [&str; 2] = ["/usr/", "/opt/"];
 
 fn autostart_path() -> PathBuf {
     config_directory().join("autostart/cliche.desktop")
@@ -17,12 +16,7 @@ fn current_executable() -> Option<PathBuf> {
 
 pub fn can_launch_at_login() -> bool {
     current_executable()
-        .and_then(|path| path.to_str().map(str::to_owned))
-        .is_some_and(|path| {
-            INSTALLED_PREFIXES
-                .iter()
-                .any(|prefix| path.starts_with(prefix))
-        })
+        .is_some_and(|path| !path.components().any(|part| part.as_os_str() == "target"))
 }
 
 pub fn is_launched_at_login() -> bool {

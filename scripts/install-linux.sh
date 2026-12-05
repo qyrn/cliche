@@ -1,38 +1,29 @@
 #!/bin/sh
 set -eu
+cd "$(dirname "$0")/.."
 
-PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-APP_DIR="$HOME/Applications/cliche"
-APPLICATIONS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+PREFIX="$HOME/.local"
+DATA_DIR="${XDG_DATA_HOME:-$PREFIX/share}"
 
-if pgrep -f "^$APP_DIR/cliche" >/dev/null; then
-  pkill -TERM -f "^$APP_DIR/cliche"
-  while pgrep -f "^$APP_DIR/cliche" >/dev/null; do sleep 0.2; done
+sh scripts/build-native.sh
+cargo build --release --workspace
+
+if pgrep -x cliche >/dev/null; then
+  pkill -TERM -x cliche
+  while pgrep -x cliche >/dev/null; do sleep 0.2; done
 fi
 
-rm -rf "$APP_DIR"
-mkdir -p "$(dirname "$APP_DIR")" "$APPLICATIONS_DIR"
-cp -r "$PROJECT_DIR/dist/linux-unpacked" "$APP_DIR"
+for binary in cliche cliche-overlay cliche-history cliche-indicator; do
+  install -Dm755 "target/release/$binary" "$PREFIX/bin/$binary"
+done
+for helper in kwin-grab kwin-windows kwin-record; do
+  install -Dm755 "resources/bin/$helper" "$PREFIX/share/cliche/bin/$helper"
+done
+install -Dm644 -t "$PREFIX/share/cliche/tray" resources/tray/*.png
+install -Dm644 resources/icon.png "$PREFIX/share/cliche/icon.png"
+install -Dm644 resources/icon.png "$DATA_DIR/icons/hicolor/512x512/apps/cliche.png"
+mkdir -p "$DATA_DIR/applications"
+sed "s|^Exec=cliche|Exec=\"$PREFIX/bin/cliche\"|" packaging/cliche.desktop > "$DATA_DIR/applications/cliche.desktop"
 
-cat > "$APPLICATIONS_DIR/cliche.desktop" <<DESKTOP
-[Desktop Entry]
-Type=Application
-Name=cliché
-Comment=Screenshots with history and text recognition
-Comment[fr]=Captures d'écran avec historique et lecture du texte
-Exec="$APP_DIR/cliche"
-Icon=$APP_DIR/resources/icon.png
-StartupWMClass=cliche
-Categories=Utility;
-Keywords=screenshot;capture;ocr;
-Terminal=false
-Actions=capture;
-
-[Desktop Action capture]
-Name=Capture a region
-Name[fr]=Capturer une zone
-Exec="$APP_DIR/cliche" --capture
-DESKTOP
-
-nohup "$APP_DIR/cliche" --hidden >/dev/null 2>&1 &
-echo "cliché installé dans $APP_DIR"
+nohup "$PREFIX/bin/cliche" --hidden >/dev/null 2>&1 &
+echo "cliché installé dans $PREFIX/bin"
