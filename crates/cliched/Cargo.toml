@@ -1,0 +1,12 @@
+[package]
+name = "cliched"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+futures-util = "0.3.34"
+ksni = "0.3.8"
+png = "0.18.1"
+tokio = { version = "1.54.1", features = ["rt", "macros", "sync", "process", "time", "signal"] }
+zbus = { version = "5", default-features = false, features = ["tokio"] }
