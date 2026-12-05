@@ -9,7 +9,6 @@ import { isHistoryWebContents, notifyTextsRead, showHistoryWindow } from './hist
 import { findMissingPackages } from './missingTools'
 import { notify } from './notify'
 import { systemReadingLanguages } from './readingLanguages'
-import { prepareOverlay } from './overlayWindow'
 import { runScreenshotMode } from './screenshotMode'
 import { isRecording, stopRecording } from './screenRecorder'
 import { createTray } from './tray'
@@ -54,6 +53,7 @@ if (screenshotDirectory) {
 } else if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
+  app.disableHardwareAcceleration()
   app.on('second-instance', (_event, argv) => handleLaunchArguments(argv))
   app.on('window-all-closed', stayInTray)
   app.on('before-quit', (event) => {
@@ -69,7 +69,6 @@ if (screenshotDirectory) {
   void app.whenReady().then(async () => {
     Menu.setApplicationMenu(null)
     serveCaptureFiles()
-    prepareOverlay()
     registerCaptureFlow()
     registerHistoryIpc(isHistoryWebContents)
     onTextsRead(notifyTextsRead)

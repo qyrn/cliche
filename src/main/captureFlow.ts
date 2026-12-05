@@ -53,8 +53,9 @@ export async function startCapture(): Promise<void> {
   }
   overlayBusy = true
   try {
+    const frame = await grabActiveScreen()
     await whenOverlayReady()
-    pendingFrame = await grabActiveScreen()
+    pendingFrame = frame
     sendFrameToOverlay(pendingFrame)
     revealWatchdog = setTimeout(() => abandonCapture(uiText().overlayUnresponsive), REVEAL_TIMEOUT_MS)
   } catch (error) {
