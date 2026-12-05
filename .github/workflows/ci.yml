@@ -11,19 +11,12 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    env:
-      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    container: archlinux:latest
     steps:
+      - run: pacman -Syu --noconfirm --needed base-devel rust gtk4 gtk4-layer-shell systemd-libs wayland git
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: sudo apt-get update && sudo apt-get install -y libsystemd-dev libwayland-dev
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm exec prettier --check .
-      - run: pnpm test
-      - run: pnpm build
+      - run: sh scripts/build-native.sh
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - run: cargo build --release
