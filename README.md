@@ -102,16 +102,16 @@ To open it, click cliché's icon in the system tray, or the notification right a
 
 ## 📥 Installation
 
-1. Download `cliche-x.x.x.pacman` from the [releases page](../../releases/latest).
-2. Install it with `sudo pacman -U cliche-x.x.x.pacman`. pacman pulls in `wl-clipboard`, Tesseract with English and GStreamer for videos on its own.
-3. Launch cliché from the menu: it settles in the system tray and will start by itself every time you log in. Press `Print` to try it.
+1. Download `cliche-x.x.x-1-x86_64.pkg.tar.zst` from the [releases page](../../releases/latest).
+2. Install it with `sudo pacman -U cliche-x.x.x-1-x86_64.pkg.tar.zst`. pacman pulls in `wl-clipboard`, Tesseract with English and GStreamer for videos on its own.
+3. Launch cliché from the menu: it settles in the system tray, takes barely 5 MB of RAM while you're not using it, and will start by itself every time you log in. Press `Print` to try it.
 
 > [!NOTE]
 > By default, Spectacle (KDE's screenshot tool) keeps the Print key for itself, and cliché tells you it's taken. Go to System Settings → Keyboard → Shortcuts, remove Print from Spectacle, then give it to cliché.
 
-The interface is in English or French, depending on your system language. To read text in another language, install its Tesseract pack (`tesseract-data-deu` for German, `tesseract-data-jpn` for Japanese…). If the one for your system language is missing, cliché tells you at startup.
+The interface is in English or French, depending on your system language. To read text in another language, install its Tesseract pack (`tesseract-data-deu` for German, `tesseract-data-jpn` for Japanese…). If the one for your system language is missing, cliché tells you the first time it reads text.
 
-The package is made for Arch and its derivatives, like CachyOS or EndeavourOS. On another distribution, cliché installs from source with `pnpm install:linux` (everything is explained in the hacking section, at the very bottom).
+The package is made for Arch and its derivatives, like CachyOS or EndeavourOS. On another distribution, cliché installs from source with `sh scripts/install-linux.sh` (everything is explained in the hacking section, at the very bottom).
 
 ## 🔄 Updates
 
@@ -123,7 +123,7 @@ Nothing leaves your machine. The screen image goes straight from KWin to cliché
 
 Your captures are plain PNG files in `Pictures/Screenshots`, named after the date and time (`2026-11-04_14-32-10.png`). You can move, rename or delete them like any other file, the history keeps up on its own. Videos are MP4 files named the same way, in `Videos/Screencasts`.
 
-For the search, cliché keeps the text it read from your captures in `~/.config/cliche/text-index.json`. You can delete it whenever you want, it will read your captures again the next time you open the history. Same for the history thumbnails in `~/.config/cliche/thumbnails`: it remakes any that are missing.
+For the search, cliché keeps the text it read from your captures in `~/.config/cliche/text-index.json`. You can delete it whenever you want, it will read your captures again the next time you open the history. Same for the history thumbnails in `~/.cache/cliche/thumbnails`: it remakes any that are missing.
 
 ## 🤔 Troubleshooting
 
@@ -134,9 +134,15 @@ cliché asks KWin, Plasma's window manager, for the screen image, and this messa
 </details>
 
 <details>
-<summary><b>“cliché is missing some tools”</b></summary>
+<summary><b>“Tesseract is missing languages”</b></summary>
 <br />
-The notification says which packages to install. Most of the time, it's the Tesseract pack for your language, like <code>tesseract-data-deu</code> for German.
+The notification says which packages to install, like <code>tesseract-data-deu</code> for German. Install them and read the text again, no need to restart cliché.
+</details>
+
+<details>
+<summary><b>“/usr/bin/cliche exists in filesystem”</b></summary>
+<br />
+Version 0.6.0 and older left a shortcut there that pacman doesn't know about, so it refuses to overwrite it when you move to 0.7.0. Run the install again and tell it that it can replace it: <code>sudo pacman -U --overwrite /usr/bin/cliche cliche-x.x.x-1-x86_64.pkg.tar.zst</code>. It only happens once.
 </details>
 
 <details>
@@ -166,7 +172,7 @@ It's probably hiding behind the small arrow in the system tray. Right-click the 
 <details>
 <summary><b>I want to uninstall cliché</b></summary>
 <br />
-First turn off starting at login from the icon's right-click menu, then quit cliché. With the package, run <code>sudo pacman -R cliche</code>. From source, delete <code>~/Applications/cliche</code> and <code>~/.local/share/applications/cliche.desktop</code>. Your captures stay in <code>Pictures/Screenshots</code> and your videos in <code>Videos/Screencasts</code>.
+First turn off starting at login from the icon's right-click menu, then quit cliché. With the package, run <code>sudo pacman -R cliche</code>. From source, delete <code>~/.local/bin/cliche*</code>, <code>~/.local/share/cliche</code> and <code>~/.local/share/applications/cliche.desktop</code>. Your captures stay in <code>Pictures/Screenshots</code> and your videos in <code>Videos/Screencasts</code>.
 </details>
 
 ---
@@ -176,11 +182,12 @@ First turn off starting at login from the icon's right-click menu, then quit cli
 
 <br />
 
-Electron, electron-vite and strict TypeScript, plus three small C programs to talk to KWin. Node 24+ and pnpm 10+.
+Rust, GTK4 and gtk4-layer-shell, plus three small C programs to talk to KWin. Rust 1.88+ (2024 edition).
 
 ### Requirements
 
 - KDE Plasma 6 on Wayland
+- `rust`, `gtk4` and `gtk4-layer-shell` to build the app
 - `gcc`, `pkgconf`, `libsystemd`, `wayland` and `wayland-scanner` to build the C helpers
 - `gstreamer`, `gst-plugins-base`, `gst-plugins-good`, `gst-plugins-ugly`, `gst-plugin-pipewire`, `gst-libav` and `pipewire-pulse` to record
 - `wl-clipboard` and `tesseract` (with `tesseract-data-eng`) in the PATH
@@ -188,43 +195,41 @@ Electron, electron-vite and strict TypeScript, plus three small C programs to ta
 ### Commands
 
 ```bash
-pnpm install
-pnpm dev              # builds the C helpers and starts the app in development mode
-pnpm typecheck
-pnpm lint
-pnpm test
-pnpm format
-pnpm screenshots      # redraws the README images in French and English
-pnpm build:linux      # builds dist/linux-unpacked and the dist/cliche-x.x.x.pacman package
-pnpm install:linux    # builds, then installs into ~/Applications/cliche with a menu entry
+sh scripts/build-native.sh     # builds the C helpers into resources/bin
+cargo build --release          # builds cliche, cliche-overlay, cliche-history and cliche-indicator
+CLICHE_RESOURCES=$PWD/resources target/release/cliche --hidden   # runs the dev build (quit cliché first)
+cargo test
+cargo clippy --all-targets
+cargo fmt
+sh scripts/package.sh          # builds the dist/cliche-x.x.x-1-x86_64.pkg.tar.zst package
+sh scripts/install-linux.sh    # builds and installs into ~/.local, with the menu entry
 ```
 
-To add a language to the interface: copy `src/shared/i18n/en.ts`, translate every text, and plug the file into `messagesFor` (`src/shared/i18n/messages.ts`). The typecheck refuses a translation that's missing a text.
+To add an interface language: add a constant next to `FRENCH` and `ENGLISH` in `crates/cliche-shared/src/texts.rs`, translate every text, and wire it into `texts()`. The compiler refuses a translation that misses a text.
 
-To publish a version: bump `version` in `package.json`, run `pnpm build:linux`, then attach `dist/cliche-x.x.x.pacman` to a GitHub release.
+To publish a version: bump `version` in `Cargo.toml` and `pkgver` in `packaging/PKGBUILD`, run `sh scripts/package.sh`, then attach the package from `dist/` to a GitHub release.
 
 ### How it works
 
-`native/kwin-grab.c` asks KWin for the screen image over D-Bus (`org.kde.KWin.ScreenShot2`) and writes it as raw pixels on its output, without going through a file. At the same time, `native/kwin-windows.c` loads a tiny KWin script that sends back the position of the visible windows, which is what makes the window click work. The selection screen is created at startup and stays hidden, ready to show up as soon as you press Print. The shortcut is registered in `kglobalaccel`, which is why it shows up in the KDE settings.
+`cliche` is a small daemon that stays in the system tray. It registers the Print key with `kglobalaccel` (that's why it shows up in KDE's settings) and holds the `io.github.qyrn.Cliche` name on D-Bus. The windows are separate programs, started only when needed, so almost nothing sits in memory while you're not capturing.
 
-To record, `native/kwin-record.c` asks KWin for a PipeWire stream of the exact area (`zkde_screencast_unstable_v1` protocol), then starts `gst-launch-1.0`, which encodes it to H.264 at 60 frames per second in an MP4, with AAC sound. `src/main/audioOutput.ts` reads the PipeWire graph (`pw-dump`) to find the real output behind the default one, and that's the one recorded. A `SIGINT` stops the recording cleanly and finishes the file.
+When you press Print, the daemon starts `cliche-overlay`. `native/kwin-grab.c` asks KWin for the screen image over D-Bus (`org.kde.KWin.ScreenShot2`) and writes it as raw pixels to its output, without going through a file. At the same time, `native/kwin-windows.c` loads a small KWin script that sends back where the visible windows are, which is what makes the window click work. The overlay shows up on top of everything with gtk4-layer-shell, does its job, then quits.
 
-The icons are drawn in `resources/source/icon.svg`, `tray.svg` and `tray-recording.svg`. If you change them, `sh scripts/render-icons.sh` regenerates the PNGs (it needs `rsvg-convert`).
+To record, the overlay hands the area to the daemon over D-Bus. `native/kwin-record.c` asks KWin for a PipeWire stream of that exact area (`zkde_screencast_unstable_v1` protocol), then starts `gst-launch-1.0`, which encodes it to H.264 at 60 frames per second in an MP4, with AAC sound. The daemon reads the PipeWire graph (`pw-dump`) to find the real output behind the default one, and that's the one that gets recorded. A `SIGINT` stops the recording cleanly and finishes the file.
 
-`pnpm screenshots` draws a fake desktop (`docs/scene`), aims at it with the loupe, hovers a window, draws a selection, blurs the personal details, fills a demo history that Tesseract really reads, then searches a word in it. It does all that once in French and once in English, saves everything in `docs/fr` and `docs/en`, and quits. It all happens off screen, so your real screen and your real captures are never touched.
+The icons are drawn in `resources/source/icon.svg`, `tray.svg` and `tray-recording.svg`. If you change them, `sh scripts/render-icons.sh` redraws the PNGs (it needs `rsvg-convert`).
 
-| Folder                   | Role                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------ |
-| `src/main`               | Print key, capture, clipboard, saving, videos, OCR, search, startup            |
-| `src/preload`            | bridges between the app and each window                                        |
-| `src/renderer/overlay`   | the selection screen, the loupe and the blur                                   |
-| `src/renderer/history`   | the History window and its search                                              |
-| `src/renderer/indicator` | the red frame and timer while recording                                        |
-| `src/shared`             | types, IPC channels, pixelation and interface translations (`i18n`)            |
-| `native`                 | `kwin-grab`, `kwin-windows` and `kwin-record`, the C helpers that talk to KWin |
-| `scripts`                | helper builds, installing into `~/Applications`, icons                         |
-| `docs/scene`             | the fake desktop used as a backdrop for the README images                      |
-| `resources`              | icons, and the helpers built into `resources/bin` (generated, not versioned)   |
+| Folder                    | Role                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `crates/cliched`          | the `cliche` daemon: system tray, Print key, notifications, videos             |
+| `crates/cliche-overlay`   | the selection screen, the loupe and the blur                                   |
+| `crates/cliche-history`   | the History window, its thumbnails and its search                              |
+| `crates/cliche-indicator` | the red frame and the timer during a recording                                 |
+| `crates/cliche-shared`    | paths, translations, geometry, pixelation, Tesseract and clipboard             |
+| `native`                  | `kwin-grab`, `kwin-windows` and `kwin-record`, the C helpers that talk to KWin |
+| `packaging`               | the `PKGBUILD` and the package's menu entry                                    |
+| `scripts`                 | helper build, package, install into `~/.local`, icons                          |
+| `resources`               | icons, and the compiled helpers in `resources/bin` (generated, not tracked)    |
 
 </details>
 

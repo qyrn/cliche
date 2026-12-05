@@ -92,7 +92,7 @@ L'historique range toutes tes captures par jour : aujourd'hui, hier, puis la dat
 <img src="docs/fr/history.png" width="600" alt="La fenêtre Historique, avec le champ de recherche en haut et les captures du jour en grille" />
 </div>
 
-Le plus pratique, c'est la recherche. cliché lit le texte de tes captures en arrière-plan, du coup tu tapes un mot dans le champ en haut et il ne te montre que celles qui le contiennent. Pas besoin de mettre les accents ni les majuscules : « vanille » trouve « Vanillé ».
+Le plus pratique, c'est la recherche. cliché lit le texte de tes captures en arrière-plan, du coup tu tapes un mot dans le champ en haut et il ne te montre que celles qui le contiennent. Pas besoin de mettre les accents ni les majuscules : "vanille" trouve "Vanillé".
 
 <div align="center">
 <img src="docs/fr/search.png" width="600" alt="L'historique filtré sur le mot vanille, avec 3 captures sur 8 affichées" />
@@ -102,16 +102,16 @@ Pour l'ouvrir, clique sur l'icône de cliché dans la barre système, ou sur la 
 
 ## 📥 Installation
 
-1. Télécharge `cliche-x.x.x.pacman` sur la [page des versions](../../releases/latest).
-2. Installe-le avec `sudo pacman -U cliche-x.x.x.pacman`. pacman ajoute tout seul `wl-clipboard`, Tesseract avec l'anglais et GStreamer pour les vidéos. Pour lire le français, ajoute `tesseract-data-fra` : cliché te le rappelle au premier lancement s'il manque.
-3. Lance cliché depuis le menu : il s'installe dans la barre système et se relancera tout seul à chaque ouverture de session. Appuie sur `Impr` pour essayer.
+1. Télécharge `cliche-x.x.x-1-x86_64.pkg.tar.zst` sur la [page des versions](../../releases/latest).
+2. Installe-le avec `sudo pacman -U cliche-x.x.x-1-x86_64.pkg.tar.zst`. pacman ajoute tout seul `wl-clipboard`, Tesseract avec l'anglais et GStreamer pour les vidéos. Pour lire le français, ajoute `tesseract-data-fra` : cliché te le rappelle la première fois qu'il lit du texte s'il manque.
+3. Lance cliché depuis le menu : il s'installe dans la barre système, prend à peine 5 Mo de RAM tant que tu t'en sers pas, et se relancera tout seul à chaque ouverture de session. Appuie sur `Impr` pour essayer.
 
 > [!NOTE]
 > Par défaut, Spectacle (l'outil de capture de KDE) garde la touche Impr pour lui, et cliché te prévient qu'elle est déjà prise. Va dans Configuration du système → Clavier → Raccourcis, retire Impr à Spectacle, puis donne-la à cliché.
 
 L'interface est en français ou en anglais, selon la langue de ton système. Pour lire le texte dans une autre langue, installe son pack Tesseract (`tesseract-data-deu` pour l'allemand, `tesseract-data-jpn` pour le japonais…).
 
-Le paquet est fait pour Arch et ses dérivés, comme CachyOS ou EndeavourOS. Sur une autre distribution, cliché s'installe depuis les sources avec `pnpm install:linux` (tout est expliqué dans la partie bidouille, tout en bas).
+Le paquet est fait pour Arch et ses dérivés, comme CachyOS ou EndeavourOS. Sur une autre distribution, cliché s'installe depuis les sources avec `sh scripts/install-linux.sh` (tout est expliqué dans la partie bidouille, tout en bas).
 
 ## 🔄 Les mises à jour
 
@@ -123,24 +123,30 @@ Rien ne sort de ta machine. L'image de l'écran passe directement de KWin à cli
 
 Tes captures sont de simples fichiers PNG dans `Images/Screenshots`, nommés avec la date et l'heure (`2026-11-04_14-32-10.png`). Tu peux les déplacer, les renommer ou les supprimer comme n'importe quel fichier, l'historique suit tout seul. Les vidéos sont des MP4 nommés pareil, dans `Vidéos/Screencasts`.
 
-Pour la recherche, cliché garde le texte lu dans tes captures dans `~/.config/cliche/text-index.json`. Tu peux le supprimer quand tu veux, il relira tes captures la prochaine fois que tu ouvres l'historique. Pareil pour les miniatures de l'historique, dans `~/.config/cliche/thumbnails` : il les refait si elles manquent.
+Pour la recherche, cliché garde le texte lu dans tes captures dans `~/.config/cliche/text-index.json`. Tu peux le supprimer quand tu veux, il relira tes captures la prochaine fois que tu ouvres l'historique. Pareil pour les miniatures de l'historique, dans `~/.cache/cliche/thumbnails` : il les refait si elles manquent.
 
 ## 🤔 Si ça coince
 
 <details>
-<summary><b>« La capture a échoué »</b></summary>
+<summary><b>"La capture a échoué"</b></summary>
 <br />
 cliché demande l'image de l'écran à KWin, le gestionnaire de fenêtres de Plasma, et ce message veut dire qu'il n'a pas répondu. Vérifie que t'es bien dans une session Plasma 6 sous Wayland, puis relance cliché. Le détail de l'erreur est écrit dans la notification, sous le titre.
 </details>
 
 <details>
-<summary><b>« Il manque des outils à cliché »</b></summary>
+<summary><b>"Il manque des langues à Tesseract"</b></summary>
 <br />
-La notification dit quels paquets installer. Le plus souvent, c'est le pack Tesseract de ta langue, comme <code>tesseract-data-fra</code> pour le français.
+La notification dit quels paquets installer, comme <code>tesseract-data-fra</code> pour le français. Installe-les et relance la lecture du texte, pas besoin de redémarrer cliché.
 </details>
 
 <details>
-<summary><b>« L'enregistrement a échoué »</b></summary>
+<summary><b>"/usr/bin/cliche est déjà présent dans le système de fichiers"</b></summary>
+<br />
+La 0.6.0 et les versions d'avant laissaient un raccourci à cet endroit que pacman connaît pas, du coup il refuse de l'écraser en passant à la 0.7.0. Relance l'install en lui disant qu'il peut le remplacer : <code>sudo pacman -U --overwrite /usr/bin/cliche cliche-x.x.x-1-x86_64.pkg.tar.zst</code>. Ça arrive qu'une fois.
+</details>
+
+<details>
+<summary><b>"L'enregistrement a échoué"</b></summary>
 <br />
 Le plus souvent, il manque un morceau de GStreamer, et la notification te dit quel paquet installer (<code>gst-plugins-ugly</code> pour l'encodage de l'image, <code>gst-libav</code> pour le son, <code>gst-plugin-pipewire</code> pour récupérer l'image). Sinon, le détail de l'erreur est écrit sous le titre.
 </details>
@@ -148,11 +154,11 @@ Le plus souvent, il manque un morceau de GStreamer, et la notification te dit qu
 <details>
 <summary><b>La recherche ne trouve pas une capture</b></summary>
 <br />
-cliché lit tes captures une par une en arrière-plan. Tant que le compteur en haut de l'historique affiche « encore N à lire », certaines ne sont pas encore passées. Si le texte est flou ou très petit, Tesseract a pu mal le lire : la recherche ne trouve que ce qu'il a compris.
+cliché lit tes captures une par une en arrière-plan. Tant que le compteur en haut de l'historique affiche "encore N à lire", certaines ne sont pas encore passées. Si le texte est flou ou très petit, Tesseract a pu mal le lire : la recherche ne trouve que ce qu'il a compris.
 </details>
 
 <details>
-<summary><b>« Aucun texte trouvé »</b></summary>
+<summary><b>"Aucun texte trouvé"</b></summary>
 <br />
 Tesseract n'a rien reconnu dans la zone. Prends un peu plus large autour du texte, et s'il est flou, zoome sur la page avant de capturer.
 </details>
@@ -160,13 +166,13 @@ Tesseract n'a rien reconnu dans la zone. Prends un peu plus large autour du text
 <details>
 <summary><b>L'icône a disparu de la barre système</b></summary>
 <br />
-Elle se cache sûrement derrière la petite flèche de la barre système. Fais un clic droit sur la flèche, ouvre les réglages de la boîte à miniatures et passe cliché sur « Toujours affiché ».
+Elle se cache sûrement derrière la petite flèche de la barre système. Fais un clic droit sur la flèche, ouvre les réglages de la boîte à miniatures et passe cliché sur "Toujours affiché".
 </details>
 
 <details>
 <summary><b>Je veux désinstaller cliché</b></summary>
 <br />
-Coupe d'abord le lancement au démarrage dans le clic droit sur l'icône, puis quitte cliché. Avec le paquet, lance <code>sudo pacman -R cliche</code>. Depuis les sources, supprime <code>~/Applications/cliche</code> et <code>~/.local/share/applications/cliche.desktop</code>. Tes captures restent dans <code>Images/Screenshots</code> et tes vidéos dans <code>Vidéos/Screencasts</code>.
+Coupe d'abord le lancement au démarrage dans le clic droit sur l'icône, puis quitte cliché. Avec le paquet, lance <code>sudo pacman -R cliche</code>. Depuis les sources, supprime <code>~/.local/bin/cliche*</code>, <code>~/.local/share/cliche</code> et <code>~/.local/share/applications/cliche.desktop</code>. Tes captures restent dans <code>Images/Screenshots</code> et tes vidéos dans <code>Vidéos/Screencasts</code>.
 </details>
 
 ---
@@ -176,11 +182,12 @@ Coupe d'abord le lancement au démarrage dans le clic droit sur l'icône, puis q
 
 <br />
 
-Electron, electron-vite et TypeScript strict, plus trois petits programmes en C pour parler à KWin. Node 24+ et pnpm 10+.
+Rust, GTK4 et gtk4-layer-shell, plus trois petits programmes en C pour parler à KWin. Rust 1.88+ (édition 2024).
 
 ### Prérequis
 
 - KDE Plasma 6 sous Wayland
+- `rust`, `gtk4` et `gtk4-layer-shell` pour compiler l'app
 - `gcc`, `pkgconf`, `libsystemd`, `wayland` et `wayland-scanner` pour compiler les helpers C
 - `gstreamer`, `gst-plugins-base`, `gst-plugins-good`, `gst-plugins-ugly`, `gst-plugin-pipewire`, `gst-libav` et `pipewire-pulse` pour filmer
 - `wl-clipboard` et `tesseract` (avec `tesseract-data-fra` et `tesseract-data-eng`) dans le PATH
@@ -188,42 +195,41 @@ Electron, electron-vite et TypeScript strict, plus trois petits programmes en C 
 ### Commandes
 
 ```bash
-pnpm install
-pnpm dev              # compile les helpers C et lance l'app en mode développement
-pnpm typecheck
-pnpm lint
-pnpm test
-pnpm format
-pnpm build:linux      # génère dist/linux-unpacked et le paquet dist/cliche-x.x.x.pacman
-pnpm install:linux    # build, puis installe dans ~/Applications/cliche avec l'entrée de menu
+sh scripts/build-native.sh     # compile les helpers C dans resources/bin
+cargo build --release          # compile cliche, cliche-overlay, cliche-history et cliche-indicator
+CLICHE_RESOURCES=$PWD/resources target/release/cliche --hidden   # lance la version de dev (quitte cliché avant)
+cargo test
+cargo clippy --all-targets
+cargo fmt
+sh scripts/package.sh          # génère le paquet dist/cliche-x.x.x-1-x86_64.pkg.tar.zst
+sh scripts/install-linux.sh    # compile et installe dans ~/.local, avec l'entrée de menu
 ```
 
-Pour ajouter une langue à l'interface : copie `src/shared/i18n/en.ts`, traduis chaque texte, et branche le fichier dans `messagesFor` (`src/shared/i18n/messages.ts`). Le typecheck refuse une traduction à laquelle il manque un texte.
+Pour ajouter une langue à l'interface : ajoute une constante à côté de `FRENCH` et `ENGLISH` dans `crates/cliche-shared/src/texts.rs`, traduis chaque texte, et branche-la dans `texts()`. Le compilateur refuse une traduction à laquelle il manque un texte.
 
-Pour publier une version : monte `version` dans `package.json`, lance `pnpm build:linux`, puis joins `dist/cliche-x.x.x.pacman` à une release GitHub.
+Pour publier une version : monte `version` dans `Cargo.toml` et `pkgver` dans `packaging/PKGBUILD`, lance `sh scripts/package.sh`, puis joins le paquet de `dist/` à une release GitHub.
 
 ### Comment ça marche
 
-`native/kwin-grab.c` demande l'image de l'écran à KWin par D-Bus (`org.kde.KWin.ScreenShot2`) et la renvoie en pixels bruts sur sa sortie, sans passer par un fichier. En même temps, `native/kwin-windows.c` charge un petit script KWin qui lui renvoie la position des fenêtres visibles, ce qui permet le clic sur une fenêtre. La fenêtre de sélection est créée au démarrage et reste cachée, prête à s'afficher dès que tu appuies sur Impr. Le raccourci est enregistré dans `kglobalaccel`, c'est pour ça qu'il apparaît dans les réglages de KDE.
+`cliche` est un petit démon qui reste dans la barre système. Il enregistre la touche Impr dans `kglobalaccel` (c'est pour ça qu'elle apparaît dans les réglages de KDE) et garde le nom `io.github.qyrn.Cliche` sur D-Bus. Les fenêtres sont des programmes à part, lancés seulement quand on en a besoin, du coup y'a presque rien en mémoire quand tu captures pas.
 
-Pour filmer, `native/kwin-record.c` demande à KWin un flux PipeWire de la zone exacte (protocole `zkde_screencast_unstable_v1`), puis lance `gst-launch-1.0` qui l'encode en H.264 à 60 images par seconde dans un MP4, avec le son en AAC. `src/main/audioOutput.ts` lit le graphe PipeWire (`pw-dump`) pour trouver la vraie sortie derrière la sortie par défaut, et c'est elle qui est enregistrée. Un `SIGINT` arrête l'enregistrement proprement et termine le fichier.
+Quand tu appuies sur Impr, le démon lance `cliche-overlay`. `native/kwin-grab.c` demande l'image de l'écran à KWin par D-Bus (`org.kde.KWin.ScreenShot2`) et la renvoie en pixels bruts sur sa sortie, sans passer par un fichier. En même temps, `native/kwin-windows.c` charge un petit script KWin qui renvoie la position des fenêtres visibles, ce qui permet le clic sur une fenêtre. L'overlay s'affiche par-dessus tout avec gtk4-layer-shell, fait son travail, puis se ferme.
+
+Pour filmer, l'overlay donne la zone au démon par D-Bus. `native/kwin-record.c` demande à KWin un flux PipeWire de la zone exacte (protocole `zkde_screencast_unstable_v1`), puis lance `gst-launch-1.0` qui l'encode en H.264 à 60 images par seconde dans un MP4, avec le son en AAC. Le démon lit le graphe PipeWire (`pw-dump`) pour trouver la vraie sortie derrière la sortie par défaut, et c'est elle qui est enregistrée. Un `SIGINT` arrête l'enregistrement proprement et termine le fichier.
 
 Les icônes sont dessinées dans `resources/source/icon.svg`, `tray.svg` et `tray-recording.svg`. Si tu les modifies, `sh scripts/render-icons.sh` régénère les PNG (il faut `rsvg-convert`).
 
-Pour refaire les captures du README : `pnpm screenshots`. L'app dessine un faux bureau (`docs/scene`), y vise avec la loupe, survole une fenêtre, trace une sélection, floute les infos perso, remplit un historique de démo que Tesseract lit pour de vrai, puis cherche un mot dedans. Elle le fait une fois en français et une fois en anglais, enregistre tout dans `docs/fr` et `docs/en`, et se ferme. Tout se passe hors écran, donc ton vrai écran et tes vraies captures ne sont jamais touchés.
-
-| Dossier                  | Rôle                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------ |
-| `src/main`               | raccourci Impr, capture, presse-papiers, vidéos, OCR, recherche, démarrage     |
-| `src/preload`            | ponts entre l'app et chaque fenêtre                                            |
-| `src/renderer/overlay`   | l'écran de sélection, la loupe et le flou                                      |
-| `src/renderer/history`   | la fenêtre Historique et sa recherche                                          |
-| `src/renderer/indicator` | le cadre rouge et le chrono pendant un enregistrement                          |
-| `src/shared`             | types, canaux IPC, pixelisation et traductions de l'interface (`i18n`)         |
-| `native`                 | `kwin-grab`, `kwin-windows` et `kwin-record`, les helpers C qui parlent à KWin |
-| `scripts`                | compilation des helpers, installation dans `~/Applications`, icônes            |
-| `docs/scene`             | le faux bureau qui sert de fond aux captures du README                         |
-| `resources`              | icônes, et les helpers compilés dans `resources/bin` (générés, pas versionnés) |
+| Dossier                   | Rôle                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `crates/cliched`          | le démon `cliche` : barre système, touche Impr, notifications, vidéos          |
+| `crates/cliche-overlay`   | l'écran de sélection, la loupe et le flou                                      |
+| `crates/cliche-history`   | la fenêtre Historique, ses miniatures et sa recherche                          |
+| `crates/cliche-indicator` | le cadre rouge et le chrono pendant un enregistrement                          |
+| `crates/cliche-shared`    | chemins, traductions, géométrie, pixelisation, Tesseract et presse-papiers     |
+| `native`                  | `kwin-grab`, `kwin-windows` et `kwin-record`, les helpers C qui parlent à KWin |
+| `packaging`               | le `PKGBUILD` et l'entrée de menu du paquet                                    |
+| `scripts`                 | compilation des helpers, paquet, installation dans `~/.local`, icônes          |
+| `resources`               | icônes, et les helpers compilés dans `resources/bin` (générés, pas versionnés) |
 
 </details>
 
