@@ -19,6 +19,15 @@ pub fn app_config_directory() -> PathBuf {
     config_directory().join("cliche")
 }
 
+pub fn thumbnail_directory() -> PathBuf {
+    env::var_os("XDG_CACHE_HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .unwrap_or_else(|| home_directory().join(".cache"))
+        .join("cliche")
+        .join("thumbnails")
+}
+
 fn user_directory(key: &str, fallback: &str) -> PathBuf {
     let home = home_directory();
     let configured = fs::read_to_string(config_directory().join("user-dirs.dirs"))

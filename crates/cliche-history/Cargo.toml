@@ -1,0 +1,12 @@
+[package]
+name = "cliche-history"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cliche-shared = { version = "0.7.0", path = "../cliche-shared" }
+gtk = { version = "0.11.5", package = "gtk4", features = ["v4_16"] }
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
