@@ -1,8 +1,5 @@
-node_modules
-out
-dist
+/target
+/dist
 resources/bin
 .env
 *.log
-*.tsbuildinfo
-/target
