@@ -13,6 +13,7 @@ use crate::audio_output::heard_audio_monitor;
 use crate::autostart;
 use crate::command::Command;
 use crate::launcher;
+use crate::microphone::{self, DEFAULT_MICROPHONE};
 use crate::notify::{Click, Notifier, show_in_file_manager};
 use crate::recorder::{self, Recording, RecordingEnd, RecordingRequest};
 use crate::recording_tools::find_missing_recording_packages;
@@ -99,6 +100,11 @@ impl Daemon {
                     eprintln!("Impossible de changer le lancement au démarrage : {error}");
                 }
             }
+            Command::SetRecordMicrophone(enabled) => {
+                if let Err(error) = microphone::set_microphone_recorded(enabled) {
+                    eprintln!("Impossible d'enregistrer le choix du micro : {error}");
+                }
+            }
             Command::Notify {
                 summary,
                 body,
@@ -153,7 +159,8 @@ impl Daemon {
         }
         let audio_monitor = heard_audio_monitor().await;
         let path = request.path.clone();
-        match recorder::start(request, &audio_monitor, self.commands.clone()) {
+        let microphone = microphone::is_microphone_recorded().then_some(DEFAULT_MICROPHONE);
+        match recorder::start(request, &audio_monitor, microphone, self.commands.clone()) {
             Ok(recording) => {
                 self.recording = Some(recording);
                 self.show_recording_in_tray(true).await;

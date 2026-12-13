@@ -4,6 +4,7 @@ mod bus;
 mod command;
 mod daemon;
 mod launcher;
+mod microphone;
 mod notify;
 mod print_key;
 mod recorder;
@@ -81,6 +82,7 @@ async fn main() -> ExitCode {
         commands: commands.clone(),
         launch_at_login: autostart::can_launch_at_login().then(autostart::is_launched_at_login),
         icons: tray_icons(&paths::resource_directory().join("tray")),
+        record_microphone: microphone::is_microphone_recorded(),
         recording: false,
     };
     let tray = match tray.spawn().await {

@@ -1,7 +1,7 @@
 use tokio::process::Command;
 
 const GSTREAMER_PACKAGE: &str = "gstreamer";
-const ELEMENT_PACKAGES: [(&str, &str); 9] = [
+const ELEMENT_PACKAGES: [(&str, &str); 10] = [
     ("pipewiresrc", "gst-plugin-pipewire"),
     ("videoconvert", "gst-plugins-base"),
     ("videoscale", "gst-plugins-base"),
@@ -10,6 +10,7 @@ const ELEMENT_PACKAGES: [(&str, &str); 9] = [
     ("pulsesrc", "gst-plugins-good"),
     ("audioconvert", "gst-plugins-base"),
     ("audioresample", "gst-plugins-base"),
+    ("audiomixer", "gst-plugins-base"),
     ("avenc_aac", "gst-libav"),
 ];
 

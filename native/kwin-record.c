@@ -5,6 +5,7 @@
 #include <math.h>
 #include <poll.h>
 #include <signal.h>
+#include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -39,6 +40,7 @@ typedef struct {
   double scale;
   const char *output_path;
   const char *audio_device;
+  const char *microphone_device;
 } RecordRequest;
 
 static void on_global(void *data, struct wl_registry *registry, uint32_t name, const char *interface,
@@ -100,7 +102,7 @@ static int is_safe_device_name(const char *name) {
 }
 
 static int parse_request(int argc, char **argv, RecordRequest *request) {
-  if (argc != 8 || !is_safe_device_name(argv[7])) {
+  if ((argc != 8 && argc != 9) || !is_safe_device_name(argv[7]) || (argc == 9 && !is_safe_device_name(argv[8]))) {
     return -1;
   }
   char *end = NULL;
@@ -123,6 +125,7 @@ static int parse_request(int argc, char **argv, RecordRequest *request) {
   request->height = (unsigned)values[3];
   request->output_path = argv[6];
   request->audio_device = argv[7];
+  request->microphone_device = argc == 9 ? argv[8] : NULL;
   return 0;
 }
 
@@ -131,11 +134,36 @@ static unsigned even_pixels(unsigned logical, double scale) {
   return pixels < 2 ? 2 : pixels;
 }
 
+enum { MAX_ARGUMENTS = 112 };
+
+typedef struct {
+  const char *values[MAX_ARGUMENTS];
+  int count;
+} ArgumentList;
+
+static void append(ArgumentList *list, const char *first, ...) {
+  va_list rest;
+  va_start(rest, first);
+  for (const char *value = first; value; value = va_arg(rest, const char *)) {
+    if (list->count < MAX_ARGUMENTS - 1) {
+      list->values[list->count++] = value;
+    }
+  }
+  va_end(rest);
+}
+
+static void append_audio_source(ArgumentList *list, const char *device, const char *destination) {
+  append(list, "pulsesrc", device, "do-timestamp=true", "!", "audioconvert", "!", "audioresample", "!",
+         "audio/x-raw,rate=48000,channels=2", "!", "queue", "max-size-time=0", "max-size-buffers=0",
+         "max-size-bytes=0", "!", destination, NULL);
+}
+
 static pid_t start_recorder(const StreamState *state, const RecordRequest *request, const sigset_t *original_mask) {
   char source[96];
   char caps[128];
   char location[4200];
   char audio_device[320];
+  char microphone_device[320];
   if (state->has_serial) {
     snprintf(source, sizeof source, "target-object=%" PRIu64, state->object_serial);
   } else {
@@ -146,68 +174,30 @@ static pid_t start_recorder(const StreamState *state, const RecordRequest *reque
   snprintf(location, sizeof location, "location=\"%s\"", request->output_path);
   snprintf(audio_device, sizeof audio_device, "device=%s", request->audio_device);
 
+  ArgumentList arguments = {0};
+  append(&arguments, "gst-launch-1.0", "-e", "-q", "pipewiresrc", source, "do-timestamp=true", "keepalive-time=500",
+         "always-copy=true", "!", "videoconvert", "n-threads=0", "!", "videoscale", "!", "videorate", "!", caps, "!",
+         "x264enc", "speed-preset=veryfast", "pass=qual", "quantizer=20", "bitrate=60000", "key-int-max=120", "!",
+         "queue", "max-size-time=0", "max-size-buffers=0", "max-size-bytes=0", "!", "mp4mux", "name=mux",
+         "faststart=true", "!", "filesink", location, NULL);
+  if (request->microphone_device) {
+    snprintf(microphone_device, sizeof microphone_device, "device=%s", request->microphone_device);
+    append(&arguments, "audiomixer", "name=mix", "latency=50000000", "!", NULL);
+  }
+  append(&arguments, "avenc_aac", "name=audio_encoder", "bitrate=192000", "!", "queue", "max-size-time=0", "max-size-buffers=0",
+         "max-size-bytes=0", "!", "mux.", NULL);
+  const char *audio_destination = request->microphone_device ? "mix." : "audio_encoder.";
+  append_audio_source(&arguments, audio_device, audio_destination);
+  if (request->microphone_device) {
+    append_audio_source(&arguments, microphone_device, audio_destination);
+  }
+
   pid_t child = fork();
   if (child != 0) {
     return child;
   }
   sigprocmask(SIG_SETMASK, original_mask, NULL);
-  char *const arguments[] = {"gst-launch-1.0",
-                             "-e",
-                             "-q",
-                             "pipewiresrc",
-                             source,
-                             "do-timestamp=true",
-                             "keepalive-time=500",
-                             "always-copy=true",
-                             "!",
-                             "videoconvert",
-                             "n-threads=0",
-                             "!",
-                             "videoscale",
-                             "!",
-                             "videorate",
-                             "!",
-                             caps,
-                             "!",
-                             "x264enc",
-                             "speed-preset=veryfast",
-                             "pass=qual",
-                             "quantizer=20",
-                             "bitrate=60000",
-                             "key-int-max=120",
-                             "!",
-                             "queue",
-                             "max-size-time=0",
-                             "max-size-buffers=0",
-                             "max-size-bytes=0",
-                             "!",
-                             "mp4mux",
-                             "name=mux",
-                             "faststart=true",
-                             "!",
-                             "filesink",
-                             location,
-                             "pulsesrc",
-                             audio_device,
-                             "do-timestamp=true",
-                             "!",
-                             "audioconvert",
-                             "!",
-                             "audioresample",
-                             "!",
-                             "audio/x-raw,rate=48000",
-                             "!",
-                             "avenc_aac",
-                             "bitrate=192000",
-                             "!",
-                             "queue",
-                             "max-size-time=0",
-                             "max-size-buffers=0",
-                             "max-size-bytes=0",
-                             "!",
-                             "mux.",
-                             NULL};
-  execvp(arguments[0], arguments);
+  execvp(arguments.values[0], (char *const *)arguments.values);
   fprintf(stderr, "gst-launch-1.0: %s\n", strerror(errno));
   _exit(EXIT_RECORDER_MISSING);
 }
@@ -269,7 +259,7 @@ static int follow_recorder(struct wl_display *display, StreamState *state, pid_t
 int main(int argc, char **argv) {
   RecordRequest request;
   if (parse_request(argc, argv, &request) < 0) {
-    fputs("usage: kwin-record x y width height scale output.mp4 audio-device\n", stderr);
+    fputs("usage: kwin-record x y width height scale output.mp4 audio-device [microphone-device]\n", stderr);
     return EXIT_USAGE;
   }
   prctl(PR_SET_PDEATHSIG, SIGINT);

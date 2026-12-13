@@ -11,6 +11,7 @@ pub struct CaptureTray {
     pub texts: &'static Texts,
     pub commands: UnboundedSender<Command>,
     pub launch_at_login: Option<bool>,
+    pub record_microphone: bool,
     pub icons: TrayIcons,
     pub recording: bool,
 }
@@ -85,6 +86,16 @@ impl ksni::Tray for CaptureTray {
             Self::action(texts.tray_open_folder, Command::OpenCaptures),
             Self::action(texts.tray_open_videos, Command::OpenVideos),
             MenuItem::Separator,
+            CheckmarkItem {
+                label: texts.tray_record_microphone.to_owned(),
+                checked: self.record_microphone,
+                activate: Box::new(|tray: &mut Self| {
+                    tray.record_microphone = !tray.record_microphone;
+                    tray.send(Command::SetRecordMicrophone(tray.record_microphone));
+                }),
+                ..Default::default()
+            }
+            .into(),
         ];
         if let Some(checked) = self.launch_at_login {
             items.push(

@@ -115,6 +115,7 @@ async fn follow(mut child: Child, stop: oneshot::Receiver<()>, commands: Unbound
 pub fn start(
     request: RecordingRequest,
     audio_monitor: &str,
+    microphone: Option<&str>,
     commands: UnboundedSender<Command>,
 ) -> io::Result<Recording> {
     let area = request.area;
@@ -123,6 +124,7 @@ pub fn start(
         .arg(area.scale.to_string())
         .arg(&request.path)
         .arg(audio_monitor)
+        .args(microphone)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

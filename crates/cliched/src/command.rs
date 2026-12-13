@@ -11,6 +11,7 @@ pub enum Command {
     OpenCaptures,
     OpenVideos,
     SetLaunchAtLogin(bool),
+    SetRecordMicrophone(bool),
     Notify {
         summary: String,
         body: String,
