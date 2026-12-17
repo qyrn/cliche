@@ -120,6 +120,19 @@ fn pill(elapsed: &gtk::Label) -> gtk::Box {
     pill
 }
 
+fn frame(border: Region) -> gtk::Box {
+    let frame = gtk::Box::builder()
+        .halign(Align::Start)
+        .valign(Align::Start)
+        .margin_start(border.x)
+        .margin_top(border.y)
+        .width_request(border.width)
+        .height_request(border.height)
+        .build();
+    frame.add_css_class("frame");
+    frame
+}
+
 fn place_pill(pill: &gtk::Box, region: Region, viewport: (i32, i32)) {
     let (_, width, _, _) = pill.measure(gtk::Orientation::Horizontal, -1);
     let (_, height, _, _) = pill.measure(gtk::Orientation::Vertical, width);
@@ -154,23 +167,21 @@ fn open(app: &gtk::Application, placement: &Placement) {
     let screen_size = monitor.map_or((region.right(), region.bottom()), |monitor| {
         (monitor.geometry().width(), monitor.geometry().height())
     });
-    let border = border_around(region, screen_size);
-    let frame = gtk::Box::builder()
-        .halign(Align::Start)
-        .valign(Align::Start)
-        .margin_start(border.x)
-        .margin_top(border.y)
-        .width_request(border.width)
-        .height_request(border.height)
-        .build();
-    frame.add_css_class("frame");
     let elapsed = styled_label(&elapsed_label(0), "elapsed");
     let pill = pill(&elapsed);
     let layers = gtk::Overlay::new();
     layers.set_child(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
-    layers.add_overlay(&frame);
+    let border = border_around(region, screen_size);
+    if let Some(border) = border {
+        layers.add_overlay(&frame(border));
+    }
     layers.add_overlay(&pill);
     window.set_child(Some(&layers));
+    place_pill(&pill, region, screen_size);
+    if border.is_none() && pill.opacity() == 0.0 {
+        window.destroy();
+        return;
+    }
     window.connect_realize(|window| {
         if let Some(surface) = window.surface() {
             surface.set_input_region(Some(&cairo::Region::create()));
