@@ -13,8 +13,16 @@ pub fn launch(executable: &str, arguments: &[String]) -> io::Result<Child> {
         .spawn()
 }
 
+pub fn launch_without_gpu(executable: &str, arguments: &[String]) -> io::Result<Child> {
+    Command::new(sibling_executable(executable))
+        .args(arguments)
+        .env("GSK_RENDERER", "cairo")
+        .kill_on_drop(false)
+        .spawn()
+}
+
 pub fn launch_watched(executable: &str, running: &Arc<AtomicBool>) -> io::Result<()> {
-    let mut child = launch(executable, &[])?;
+    let mut child = launch_without_gpu(executable, &[])?;
     running.store(true, Ordering::Relaxed);
     let running = Arc::clone(running);
     tokio::spawn(async move {

@@ -188,7 +188,7 @@ impl Daemon {
             region.height,
         ]
         .map(|value| value.to_string());
-        match launcher::launch("cliche-indicator", &arguments) {
+        match launcher::launch_without_gpu("cliche-indicator", &arguments) {
             Ok(indicator) => recording.indicator = Some(indicator),
             Err(error) => {
                 eprintln!("Impossible d'afficher l'indicateur d'enregistrement : {error}")
