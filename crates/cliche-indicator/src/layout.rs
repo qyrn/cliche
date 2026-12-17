@@ -3,12 +3,17 @@ use cliche_shared::geometry::Region;
 const BORDER_GAP: i32 = 4;
 const PILL_GAP: i32 = 10;
 
-pub fn border_around(region: Region) -> Region {
+pub fn border_around(region: Region, viewport: (i32, i32)) -> Region {
+    let (viewport_width, viewport_height) = viewport;
+    let left = (region.x - BORDER_GAP).max(0);
+    let top = (region.y - BORDER_GAP).max(0);
+    let right = (region.right() + BORDER_GAP).min(viewport_width);
+    let bottom = (region.bottom() + BORDER_GAP).min(viewport_height);
     Region {
-        x: region.x - BORDER_GAP,
-        y: region.y - BORDER_GAP,
-        width: region.width + BORDER_GAP * 2,
-        height: region.height + BORDER_GAP * 2,
+        x: left,
+        y: top,
+        width: (right - left).max(0),
+        height: (bottom - top).max(0),
     }
 }
 
@@ -55,7 +60,7 @@ mod tests {
     #[test]
     fn the_frame_sits_just_outside_the_filmed_area() {
         assert_eq!(
-            border_around(REGION),
+            border_around(REGION, (1000, 800)),
             Region {
                 x: 96,
                 y: 96,
@@ -63,6 +68,17 @@ mod tests {
                 height: 308
             }
         );
+    }
+
+    #[test]
+    fn the_frame_never_grows_past_the_screen() {
+        let full = Region {
+            x: 0,
+            y: 0,
+            width: 1536,
+            height: 960,
+        };
+        assert_eq!(border_around(full, (1536, 960)), full);
     }
 
     #[test]

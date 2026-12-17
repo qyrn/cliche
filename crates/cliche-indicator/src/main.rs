@@ -111,7 +111,7 @@ fn pill(elapsed: &gtk::Label) -> gtk::Box {
         .spacing(8)
         .halign(Align::Start)
         .valign(Align::Start)
-        .visible(false)
+        .opacity(0.0)
         .build();
     pill.add_css_class("pill");
     pill.append(&dot);
@@ -129,9 +129,9 @@ fn place_pill(pill: &gtk::Box, region: Region, viewport: (i32, i32)) {
         Some((x, y)) => {
             pill.set_margin_start(x);
             pill.set_margin_top(y);
-            pill.set_visible(true);
+            pill.set_opacity(1.0);
         }
-        None => pill.set_visible(false),
+        None => pill.set_opacity(0.0),
     }
 }
 
@@ -146,15 +146,20 @@ fn open(app: &gtk::Application, placement: &Placement) {
     for edge in [Edge::Left, Edge::Right, Edge::Top, Edge::Bottom] {
         window.set_anchor(edge, true);
     }
-    window.set_monitor(monitor_at(placement.screen_x, placement.screen_y).as_ref());
+    let monitor = monitor_at(placement.screen_x, placement.screen_y);
+    window.set_monitor(monitor.as_ref());
     window.set_can_target(false);
 
-    let border = border_around(placement.region);
+    let region = placement.region;
+    let screen_size = monitor.map_or((region.right(), region.bottom()), |monitor| {
+        (monitor.geometry().width(), monitor.geometry().height())
+    });
+    let border = border_around(region, screen_size);
     let frame = gtk::Box::builder()
         .halign(Align::Start)
         .valign(Align::Start)
-        .margin_start(border.x.max(0))
-        .margin_top(border.y.max(0))
+        .margin_start(border.x)
+        .margin_top(border.y)
         .width_request(border.width)
         .height_request(border.height)
         .build();
@@ -173,7 +178,6 @@ fn open(app: &gtk::Application, placement: &Placement) {
     });
 
     let started = Instant::now();
-    let region = placement.region;
     glib::timeout_add_local(TICK, move || {
         elapsed.set_label(&elapsed_label(started.elapsed().as_secs()));
         place_pill(&pill, region, (layers.width(), layers.height()));
