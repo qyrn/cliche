@@ -177,7 +177,7 @@ static pid_t start_recorder(const StreamState *state, const RecordRequest *reque
   ArgumentList arguments = {0};
   append(&arguments, "gst-launch-1.0", "-e", "-q", "pipewiresrc", source, "do-timestamp=true", "keepalive-time=500",
          "always-copy=true", "!", "videoconvert", "n-threads=0", "!", "videoscale", "!", "videorate", "!", caps, "!",
-         "x264enc", "speed-preset=veryfast", "pass=qual", "quantizer=20", "bitrate=60000", "key-int-max=120", "!",
+         "x264enc", "speed-preset=veryfast", "pass=qual", "quantizer=16", "bitrate=100000", "key-int-max=120", "!",
          "queue", "max-size-time=0", "max-size-buffers=0", "max-size-bytes=0", "!", "mp4mux", "name=mux",
          "faststart=true", "!", "filesink", location, NULL);
   if (request->microphone_device) {
