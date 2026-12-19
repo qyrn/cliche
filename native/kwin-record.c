@@ -153,9 +153,9 @@ static void append(ArgumentList *list, const char *first, ...) {
 }
 
 static void append_audio_source(ArgumentList *list, const char *device, const char *destination) {
-  append(list, "pulsesrc", device, "do-timestamp=true", "!", "audioconvert", "!", "audioresample", "!",
-         "audio/x-raw,rate=48000,channels=2", "!", "queue", "max-size-time=0", "max-size-buffers=0",
-         "max-size-bytes=0", "!", destination, NULL);
+  append(list, "pulsesrc", device, "do-timestamp=true", "provide-clock=false", "slave-method=re-timestamp", "!",
+         "audioconvert", "!", "audioresample", "!", "audio/x-raw,rate=48000,channels=2", "!", "queue",
+         "max-size-time=0", "max-size-buffers=0", "max-size-bytes=0", "!", destination, NULL);
 }
 
 static pid_t start_recorder(const StreamState *state, const RecordRequest *request, const sigset_t *original_mask) {
@@ -196,6 +196,7 @@ static pid_t start_recorder(const StreamState *state, const RecordRequest *reque
   if (child != 0) {
     return child;
   }
+  prctl(PR_SET_PDEATHSIG, SIGKILL);
   sigprocmask(SIG_SETMASK, original_mask, NULL);
   execvp(arguments.values[0], (char *const *)arguments.values);
   fprintf(stderr, "gst-launch-1.0: %s\n", strerror(errno));
